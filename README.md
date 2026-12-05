@@ -19,3 +19,5 @@ Esta versión funciona sin servicios externos y guarda la información en `local
 
 ## Desarrollo
 Es una web estática: abre `index.html` en un navegador o sirve la carpeta con cualquier servidor estático.
+
+Actualización de publicación: se vuelve a ejecutar el despliegue tras habilitar GitHub Pages.
