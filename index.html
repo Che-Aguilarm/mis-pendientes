@@ -137,6 +137,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       <button role="tab" data-v="mes" aria-selected="false">Mes</button>
       <button role="tab" data-v="ideas" aria-selected="false">Ideas</button>
       <button role="tab" data-v="metas" aria-selected="false">Metas</button>
+      <button role="tab" data-v="eventos" aria-selected="false">Eventos</button>
     </div>
   </header>
 
@@ -178,7 +179,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp
 
 var now=new Date(), TODAY=fmt(now);
 var view="dia", cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-var tasks=[],filt="all",daily={};
+var tasks=[],filt="all",daily={},events=[];
 function show(t){return filt==="all"||t.ch===filt||(t.ch==="a"&&(filt==="s"||filt==="p"))}
 
 function blogBox(s){
@@ -250,6 +251,8 @@ function chip(t){
   return '<button class="chip ch-'+(t.ch||"p")+(t.done?' done':'')+'" data-id="'+t.id+'" data-a="tog" title="Marcar como hecho"><span><b>'+({s:"S",p:"P",a:"S+P",art:"A",vida:"V"}[t.ch]||"")+'</b> '+(t.done?'✓ ':'')+esc(t.t)+'</span></button>';
 }
 function byDate(s){return tasks.filter(function(t){return t.d===s&&show(t)})}
+function eventsByDate(s){return events.filter(function(v){return v.d===s&&v.status!=="No asistiré"})}
+function eventChip(v){return `<div class="chip" style="border-left-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,var(--surface));color:var(--c4);cursor:default"><span>◷ ${esc(v.time||"Sin hora")} · ${esc(v.t)} <small>(${esc(v.status)})</small></span></div>`}
 
 function stats(){
   var open=tasks.filter(function(t){return !t.done&&show(t)});
@@ -273,6 +276,7 @@ function renderDay(){
   var up=tasks.filter(function(t){return !t.done&&t.d>s&&show(t)}).sort(function(a,b){return a.d<b.d?-1:1}).slice(0,5);
   var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>'+DIA[(cursor.getDay()+6)%7]+' '+cursor.getDate()+' de '+MES[cursor.getMonth()]+'</h2><button class="ghost" data-a="today">Hoy</button><button class="ghost" data-a="next">›</button></div>';
   h+=blogBox(s);
+  var ev=eventsByDate(s); if(ev.length)h+=`<div class="panel" style="margin-bottom:14px;border-left:5px solid var(--c4)"><h3>Eventos</h3>${ev.map(eventChip).join("")}</div>`;
   h+='<div class="cols"><div>';
   if(late.length)h+='<div class="panel late" style="margin-bottom:14px"><h3>Atrasados</h3>'+late.map(taskRow).join("")+'</div>';
   h+='<div class="panel"><h3>Para este día ('+done+' de '+list.length+')</h3><div class="bar"><i style="width:'+pct+'%"></i></div>'+(list.length?list.map(taskRow).join(""):'<div class="empty">Nada programado. Añade un pendiente arriba o arrastra uno desde Próximos.</div>')+'</div></div>';
@@ -287,7 +291,7 @@ function renderWeekBase(){
   var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>'+st.getDate()+' '+MES[st.getMonth()].slice(0,3)+' – '+en.getDate()+' '+MES[en.getMonth()].slice(0,3)+' '+en.getFullYear()+'</h2><button class="ghost" data-a="today">Esta semana</button><button class="ghost" data-a="next">›</button></div><div class="week">';
   for(var i=0;i<7;i++){
     var d=addDays(st,i), s=fmt(d);
-    h+='<div class="day'+(s===TODAY?' today':'')+'" data-day="'+s+'"><h4>'+DIA[i]+'<b>'+d.getDate()+'</b></h4>'+byDate(s).map(chip).join("")+'</div>';
+    h+='<div class="day'+(s===TODAY?' today':'')+'" data-day="'+s+'"><h4>'+DIA[i]+'<b>'+d.getDate()+'</b></h4>'+byDate(s).map(chip).join("")+eventsByDate(s).map(eventChip).join("")+'</div>';
   }
   return h+'</div>';
 }
@@ -297,19 +301,19 @@ function renderMonth(){
   var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>'+MES[cursor.getMonth()]+' '+cursor.getFullYear()+'</h2><button class="ghost" data-a="today">Este mes</button><button class="ghost" data-a="next">›</button></div><div class="scroll"><div class="month">';
   DIA.forEach(function(x){h+='<div class="dow">'+x+'</div>'});
   for(var i=0;i<42;i++){
-    var d=addDays(st,i), s=fmt(d), l=byDate(s);
+    var d=addDays(st,i), s=fmt(d), l=byDate(s), ev=eventsByDate(s);
     if(i>=35&&d.getMonth()!==cursor.getMonth())break;
-    h+='<div class="cell'+(s===TODAY?' today':'')+(d.getMonth()!==cursor.getMonth()?' out':'')+'" data-day="'+s+'"><div class="n">'+d.getDate()+'</div>'+l.slice(0,2).map(chip).join("")+(l.length>2?'<div class="more">+'+(l.length-2)+' más</div>':'')+'</div>';
+    h+='<div class="cell'+(s===TODAY?' today':'')+(d.getMonth()!==cursor.getMonth()?' out':'')+'" data-day="'+s+'"><div class="n">'+d.getDate()+'</div>'+l.slice(0,2).map(chip).join("")+ev.slice(0,2).map(eventChip).join("")+(l.length+ev.length>2?'<div class="more">+'+(l.length+ev.length-2)+' más</div>':'')+'</div>';
   }
   return h+'</div></div>';
 }
 
 function render(){
   stats();
-  var iv=view==="ideas"||view==="metas";
+  var iv=view==="ideas"||view==="metas"||view==="eventos";
   document.getElementById("stats").style.display=iv?"none":"";
   document.querySelector(".add").style.display=iv?"none":"";
-  document.getElementById("view").innerHTML=view==="dia"?renderDay():view==="semana"?renderWeek():view==="ideas"?renderIdeas():view==="metas"?renderGoals():renderMonth();
+  document.getElementById("view").innerHTML=view==="dia"?renderDay():view==="semana"?renderWeek():view==="ideas"?renderIdeas():view==="metas"?renderGoals():view==="eventos"?renderEvents():renderMonth();
   document.querySelectorAll(".chan button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.f===filt?"true":"false")});
   document.querySelectorAll(".tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.v===view?"true":"false")});
   document.getElementById("nd").value=document.getElementById("nd").value||fmt(cursor);
@@ -458,6 +462,38 @@ function unRow(t){
   var o='<option value="">Conectar a un objetivo</option>'+goals.filter(function(g){return g.k==="medio"}).map(function(g){return '<option value="'+g.id+'">'+esc(g.t)+'</option>'}).join("");
   return '<div class="task ch-'+(t.ch||"p")+'" data-id="'+t.id+'" style="flex-wrap:wrap"><span class="tt">'+esc(t.t)+'</span><select class="dt" data-a="gset" aria-label="Conectar a un objetivo" style="width:auto;max-width:100%">'+o+'</select></div>';
 }
+
+function renderEvents(){
+  var types=["Encuentro empresarial","Proyección de película","Conferencia","Taller","Networking","Otro"];
+  var h='<div class="panel" style="margin-bottom:14px"><h3>Registrar un evento</h3><div class="add" style="border:0;padding:0;margin:0">';
+  h+='<input type="text" id="ev-title" placeholder="Nombre del evento" aria-label="Nombre del evento"><input type="date" id="ev-date" aria-label="Fecha del evento"><input type="time" id="ev-time" aria-label="Hora">';
+  h+='<select id="ev-type" aria-label="Tipo">'+types.map(function(x){return '<option>'+x+'</option>'}).join('')+'</select><select id="ev-mode" aria-label="Modalidad"><option>Presencial</option><option>Virtual</option></select>';
+  h+='<input type="text" id="ev-place" placeholder="Lugar, dirección o enlace" aria-label="Lugar o enlace"><input type="text" id="ev-notes" placeholder="Notas (opcional)" aria-label="Notas"><button class="btn" data-a="event-add">Guardar evento</button></div></div>';
+  var list=events.slice().sort(function(a,b){return (a.d+a.time).localeCompare(b.d+b.time)});
+  h+='<div class="panel"><h3>Eventos registrados ('+list.length+')</h3>';
+  h+=list.length?list.map(function(v){return '<div class="task" data-eid="'+v.id+'" style="align-items:flex-start;flex-wrap:wrap;border-left:5px solid var(--c4);padding-left:10px"><div class="tt"><b>'+esc(v.t)+'</b><div class="sub">'+esc(v.d)+' · '+esc(v.time||'Sin hora')+' · '+esc(v.type)+' · '+esc(v.mode)+'</div><div class="sub">'+esc(v.place||'Sin lugar o enlace')+(v.notes?' · '+esc(v.notes):'')+'</div></div><select class="dt" data-a="event-status" aria-label="Estado"><option'+(v.status==="Por evaluar"?' selected':'')+'>Por evaluar</option><option'+(v.status==="Asistiré"?' selected':'')+'>Asistiré</option><option'+(v.status==="No asistiré"?' selected':'')+'>No asistiré</option></select><button class="x" data-a="event-del" aria-label="Eliminar evento">×</button></div>'}).join(''):'<div class="empty">Aún no has registrado eventos. Puedes guardar aquí actividades que encuentres y decidir después si asistirás.</div>';
+  return h+'</div>';
+}
+function loadEvents(){try{events=JSON.parse(localStorage.getItem(KEY+"-events")||"[]")}catch(e){events=[]}}
+function saveEvents(){try{localStorage.setItem(KEY+"-events",JSON.stringify(events))}catch(e){}}
+document.addEventListener("click",function(e){
+  var b=e.target.closest('[data-a="event-add"],[data-a="event-del"]');if(!b)return;
+  if(b.dataset.a==="event-add"){
+    var title=document.getElementById("ev-title"),date=document.getElementById("ev-date");
+    if(!title.value.trim()){title.focus();return}if(!date.value){date.focus();return}
+    events.push({id:Date.now(),t:title.value.trim(),d:date.value,time:document.getElementById("ev-time").value,type:document.getElementById("ev-type").value,mode:document.getElementById("ev-mode").value,place:document.getElementById("ev-place").value.trim(),notes:document.getElementById("ev-notes").value.trim(),status:"Por evaluar"});
+    saveEvents();render();return;
+  }
+  var row=b.closest("[data-eid]"),id=row?+row.dataset.eid:0;
+  events=events.filter(function(v){return v.id!==id});saveEvents();render();
+});
+document.addEventListener("change",function(e){
+  if(e.target.dataset&&e.target.dataset.a==="event-status"){
+    var id=+e.target.closest("[data-eid]").dataset.eid;
+    events.forEach(function(v){if(v.id===id)v.status=e.target.value});saveEvents();render();
+  }
+});
+
 function renderGoals(){
   var h="";
   goals.filter(function(g){return g.k==="largo"}).forEach(function(L){
@@ -497,6 +533,7 @@ document.addEventListener("change",function(e){
 });
 function pushDb(){ /* GitHub Pages: los datos se guardan en localStorage en este navegador. */ }
 loadIdeas();
+loadEvents();
 load();
 try{goals=JSON.parse(localStorage.getItem(KEY+"-goals")||"[]")}catch(e){goals=[]}
 if(purgeOnce()){save();saveIdeas()}
