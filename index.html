@@ -446,7 +446,7 @@ document.addEventListener("change",function(e){
 });
 document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="it")addIdea()});
 function shift(n){
-  if(view==="dia")cursor=addDays(cursor,n);
+  if(view==="dia"||view==="todo")cursor=addDays(cursor,n);
   else if(view==="semana")cursor=addDays(cursor,7*n);
   else cursor=new Date(cursor.getFullYear(),cursor.getMonth()+n,1);
 }
