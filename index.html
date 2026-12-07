@@ -302,6 +302,16 @@ function ensureObjectiveTasks(){
     }
   }
 
+  // Podcast: una grabación semanal, programada al cierre de cada semana.
+  for(var mondayPodcast=new Date("2026-12-07T12:00:00");mondayPodcast<=parse("2027-01-25");mondayPodcast=addDays(mondayPodcast,7)){
+    var podcastDate=fmt(addDays(mondayPodcast,6));
+    var podcastId=Number(podcastDate.replace(/-/g,"")+"8");
+    if(!tasks.some(function(t){return t.objective==="podcast"&&t.d===podcastDate;})){
+      tasks.push({id:podcastId,t:"Grabar un episodio de podcast",d:podcastDate,c:"1",ch:"p",objective:"podcast",done:false});
+      changed=true;
+    }
+  }
+
   // Arte y exploración: actividades abiertas en To-do, sin fecha fija.
   var oldArt=tasks.filter(function(t){return t.objective==="weekly-art"&&t.d;});
   if(oldArt.length){tasks=tasks.filter(function(t){return !(t.objective==="weekly-art"&&t.d);});changed=true;}
@@ -391,6 +401,8 @@ function renderTodo(){
   var videos=weekTasks.filter(function(t){return t.c==="3"&&t.objective!=="video-prep";});
   var videosDone=videos.filter(function(t){return t.done;}).length;
   var videoPreparations=weekTasks.filter(function(t){return t.objective==="video-prep";});
+  var podcasts=weekTasks.filter(function(t){return t.objective==="podcast";});
+  var podcastsDone=podcasts.filter(function(t){return t.done;}).length;
   var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>To-do · '+DIA[(cursor.getDay()+6)%7]+' '+cursor.getDate()+' de '+MES[cursor.getMonth()]+'</h2><button class="ghost" data-a="today">Hoy</button><button class="ghost" data-a="next">›</button></div>';
   h+='<div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Tareas del día</h3><span class="tag">'+done+' de '+list.length+' completadas</span></div><div class="bar"><i style="width:'+(list.length?done/list.length*100:0)+'%"></i></div>';
   h+=list.length?list.map(taskRow).join(""):'<div class="empty">No hay tareas programadas para este día. Puedes añadir una desde el formulario superior.</div>';
@@ -399,6 +411,7 @@ function renderTodo(){
   h+='<div style="margin-bottom:12px"><strong>Lectura · '+Math.min(188,pagesDone)+' / 188 páginas</strong><div class="bar"><i style="width:'+Math.min(100,pagesDone/188*100)+'%"></i></div><div class="empty" style="padding:3px 0 0">'+readingSessionsDone+' de 4 sesiones completadas. Cada sesión suma 47 páginas, de lunes a jueves. '+Math.max(0,4-readingSessionsDone)+' sesiones pendientes. Objetivo mayor: terminar el libro de unas 500 páginas en dos meses.</div></div>';
   h+='<div style="margin-bottom:12px"><strong>Sinergia · Prospecciones: '+Math.min(2,contactsDone)+' / 2</strong><div class="bar"><i style="background:var(--s);width:'+Math.min(100,contactsDone/2*100)+'%"></i></div><div class="empty" style="padding:3px 0 0">'+(Math.max(0,2-contactsDone)===0?'Objetivo semanal cumplido.': 'Te '+(2-contactsDone===1?'falta':'faltan')+' '+(2-contactsDone)+' prospección'+(2-contactsDone===1?'':'es')+' para completar el objetivo.')+'</div></div>';
   h+='<div style="margin-bottom:10px"><strong>Videos · '+Math.min(2,videosDone)+' / 2 grabados</strong><div class="bar"><i style="background:var(--s);width:'+Math.min(100,videosDone/2*100)+'%"></i></div><div class="empty" style="padding:3px 0 0">'+(Math.max(0,2-videosDone)===0?'Objetivo semanal cumplido.':'Te faltan '+(2-videosDone)+' video'+(2-videosDone===1?'':'s')+' por grabar.')+'</div></div>';
+  h+='<div style="margin-bottom:10px"><strong>Podcast · '+Math.min(1,podcastsDone)+' / 1 episodio grabado</strong><div class="bar"><i style="background:var(--p);width:'+Math.min(100,podcastsDone*100)+'%"></i></div><div class="empty" style="padding:3px 0 0">'+(podcastsDone?'Objetivo semanal cumplido.':'Te falta grabar un episodio de podcast esta semana.')+'</div></div>';
   if(videos.length){
     h+='<div class="empty" style="padding:0 0 4px"><strong>Recordatorio de grabaciones:</strong></div>';
     h+=videos.map(function(v){var prep=videoPreparations.find(function(p){return p.prepFor===v.id;});return '<div class="empty" style="padding:2px 0">• '+v.t+' · '+DIA[(parse(v.d).getDay()+6)%7]+' '+fechaCorta(v.d)+(prep?' — investigación y copy: '+(prep.done?'completados':'pendientes'):'')+'</div>';}).join("");
@@ -715,6 +728,8 @@ function renderObjectives(){
   var reading=week.filter(function(t){return t.objective==="reading";});
   var pagesDone=reading.filter(function(t){return t.done;}).reduce(function(n,t){return n+(Number(t.pages)||47);},0);
   var videosMonth=month.filter(function(t){return t.c==="3"&&t.objective!=="video-prep";});
+  var podcastsMonth=month.filter(function(t){return t.objective==="podcast";});
+  var podcastsMonthDone=podcastsMonth.filter(function(t){return t.done;}).length;
   var videosDone=videosMonth.filter(function(t){return t.done;}).length;
   var readingMonth=month.filter(function(t){return t.objective==="reading";});
   var readingMonthDone=readingMonth.filter(function(t){return t.done;}).length;
@@ -740,6 +755,7 @@ function renderObjectives(){
   h+='<h3 style="margin:0 0 10px;color:#874a19">Sinergia</h3>';
   h+=progressPanel("Conseguir 10 prospecciones","Investigar, contactar y registrar diez potenciales clientes durante el mes.",Math.min(10,contactsDone),10,"#d88942");
   h+=progressPanel("Crear contenido para Sinergia","Videos programados durante el mes. Cada video debe tener investigación y preparación dos días antes.",videosDone,videosMonth.length,"#d88942");
+  h+=progressPanel("Grabar 4 episodios de podcast","Un episodio por semana, con una meta de cuatro durante el mes.",Math.min(4,podcastsMonthDone),4,"#d88942");
   h+='</div>';
   h+='<div style="background:#f7f1ff;border:1px solid #e3d4f7;border-radius:14px;padding:12px;margin-bottom:14px">';
   h+='<h3 style="margin:0 0 10px;color:#69439a">Arte y exploración</h3><div class="empty" style="padding:0;color:#66547a">Continuar explorando cine y música, leer poesía y descubrir poetas, y conocer artistas y obras de pintura y artes visuales. Este bloque mantiene abiertas tus inquietudes artísticas sin convertirlas en cuotas mensuales rígidas.</div>';
