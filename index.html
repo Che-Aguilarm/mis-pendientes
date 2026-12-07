@@ -148,7 +148,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     </div>
   </header>
 
-  <div class="chan" role="tablist" aria-label="Canal"><button data-f="all" aria-selected="true">Todos los canales</button><button data-f="s" aria-selected="false">Sinergia</button><button data-f="p" aria-selected="false">Personal</button><button data-f="a" aria-selected="false">Sinergia + Personal</button><button data-f="art" aria-selected="false">Arte</button><button data-f="vida" aria-selected="false">Vida</button></div>
+  <div class="chan" role="tablist" aria-label="Canal"><button data-f="all" aria-selected="true">Todos los canales</button><button data-f="s" aria-selected="false">Sinergia</button><button data-f="p" aria-selected="false">Personal</button><button data-f="art" aria-selected="false">Arte</button><button data-f="vida" aria-selected="false">Vida</button></div>
   <div class="stats" id="stats"></div>
 
   <div class="add">
@@ -187,7 +187,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp
 var now=new Date(), TODAY=fmt(now);
 var view="dia", cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 var tasks=[],filt="all",daily={},events=[];
-function show(t){return filt==="all"||t.ch===filt||(t.ch==="a"&&(filt==="s"||filt==="p"))||(filt==="a"&&(t.ch==="s"||t.ch==="p"||t.ch==="a"))}
+function show(t){return filt==="all"||t.ch===filt||(t.ch==="a"&&(filt==="s"||filt==="p"))}
 
 function blogBox(s){
   if(filt!=="all"&&filt!=="p")return "";
@@ -197,7 +197,7 @@ function blogBox(s){
 function weekBar(){
   var st=mon(cursor), a=fmt(st), b=fmt(addDays(st,6));
   function cnt(ch){return tasks.filter(function(t){return t.c==="3"&&t.d>=a&&t.d<=b&&(t.ch==="a"||t.ch===ch)}).length}
-  var rows=[["s","Sinergia"],["p","Personal"]].filter(function(r){return filt==="all"||filt==="a"||filt===r[0]});
+  var rows=[["s","Sinergia"],["p","Personal"]].filter(function(r){return filt==="all"||filt===r[0]});
   if(!rows.length)return "";
   return '<div class="panel" style="margin-bottom:12px"><h3>Videos de la semana (meta: 2 por canal)</h3>'+rows.map(function(r){var n=cnt(r[0]);return '<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="width:80px;font-weight:600">'+r[1]+'</span><div class="bar" style="flex:1;margin:0"><i style="background:var(--'+r[0]+');width:'+Math.min(100,n*50)+'%"></i></div><span style="width:150px;font-size:13px;color:var(--muted)">'+n+' de 2'+(n<2?' (faltan '+(2-n)+')':'')+'</span></div>'}).join("")+'</div>';
 }
