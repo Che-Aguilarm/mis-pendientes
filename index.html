@@ -277,10 +277,14 @@ function ensureObjectiveTasks(){
     (readingWeeks[monday]||(readingWeeks[monday]=[])).push(t);
   });
   Object.keys(readingWeeks).forEach(function(monday){
-    var items=readingWeeks[monday].sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0;});
+    var items=readingWeeks[monday].sort(function(x,y){
+      if(x.done!==y.done)return x.done?-1:1;
+      return x.d<y.d?-1:x.d>y.d?1:0;
+    });
     items.forEach(function(t,i){
+      if(i>=4){tasks=tasks.filter(function(x){return x.id!==t.id;});changed=true;return;}
       var target=fmt(addDays(parse(monday),i));
-      if(i<4&&t.d!==target){t.d=target;changed=true;}
+      if(t.d!==target){t.d=target;changed=true;}
     });
   })
 
@@ -316,10 +320,7 @@ function ensureObjectiveTasks(){
     tasks.push({id:2026120791,t:"Recordatorio: continuar explorando literatura y descubrir nuevos autores",d:"",c:"5",ch:"art",area:"Literatura",reminder:true,done:false});
     changed=true;
   }
-  if(!tasks.some(function(t){return t.id===2026120792})){
-    tasks.push({id:2026120792,t:"Recordatorio: explorar nuevos artistas y obras de pintura y artes visuales",d:"",c:"5",ch:"art",area:"Pintura y artes visuales",reminder:true,done:false});
-    changed=true;
-  }
+  tasks=tasks.filter(function(t){return t.id!==2026120791&&t.id!==2026120792;});
   if(syncVideoPrepTasks())changed=true;
   if(changed)save();
 }
@@ -706,8 +707,8 @@ function renderObjectives(){
   var contactsDone=contacts.filter(function(t){return t.done;}).length;
   var contactsWeek=week.filter(function(t){return t.objective==="contact";});
   var videosWeek=week.filter(function(t){return t.c==="3"&&t.objective!=="video-prep";});
-  var films=week.filter(function(t){return t.area==="Cine";});
-  var albums=week.filter(function(t){return t.area==="Música";});
+  var films=tasks.filter(function(t){return t.objective==="weekly-art"&&t.area==="Cine";});
+  var albums=tasks.filter(function(t){return t.objective==="weekly-art"&&t.area==="Música";});
   var artDone=films.filter(function(t){return t.done;}).length+albums.filter(function(t){return t.done;}).length;
   var reading=week.filter(function(t){return t.objective==="reading";});
   var pagesDone=reading.filter(function(t){return t.done;}).reduce(function(n,t){return n+(Number(t.pages)||47);},0);
@@ -730,7 +731,7 @@ function renderObjectives(){
   h+='</div>';
   h+='<div style="background:#eff8f3;border:1px solid #cfe8d8;border-radius:14px;padding:12px;margin-bottom:14px">';
   h+='<h3 style="margin:0 0 10px;color:#34734c">Lectura</h3>';
-  h+=progressPanel("Leer 141 páginas de Advertising","Tres sesiones de aproximadamente 47 páginas cada una.",Math.min(141,pagesDone),141,"#4b9b6b");
+  h+=progressPanel("Leer 188 páginas de Advertising","Cuatro sesiones de 47 páginas, de lunes a jueves.",Math.min(188,pagesDone),188,"#4b9b6b");
   h+='</div>';
   h+='<div class="panel" style="margin:18px 0 12px;background:#fff0df;border:1px solid #edc99f"><div class="todo-kicker" style="color:#9b5c24">PROYECCIÓN DEL MES · '+MES[today.getMonth()]+' '+today.getFullYear()+'</div><h3 style="margin:0 0 6px;color:#874a19">Objetivos del mes</h3><div class="empty" style="padding:0;color:#805b3c">Resultados más amplios que queremos alcanzar y a los que contribuyen los objetivos semanales.</div></div>';
   h+='<div style="background:#fff8f0;border:1px solid #f2dfca;border-radius:14px;padding:12px;margin-bottom:14px">';
