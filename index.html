@@ -696,8 +696,8 @@ function renderObjectives(){
   h+='<div class="panel" style="margin-bottom:14px;background:#edf4ff;border:1px solid #c9dcfa"><div class="todo-kicker" style="color:#315f9b">ENFOQUE DE LA SEMANA · '+fechaCorta(a)+' – '+fechaCorta(b)+'</div><h3 style="margin:0 0 6px;color:#234a7b">Objetivos de la semana</h3><div class="empty" style="padding:0;color:#385675">Resultados concretos para orientar tus acciones durante estos siete días.</div></div>';
   h+='<div style="background:#f4f8ff;border:1px solid #d8e5f7;border-radius:14px;padding:12px;margin-bottom:14px">';
   h+='<h3 style="margin:0 0 10px;color:#234a7b">Sinergia</h3>';
-  h+=progressPanel("Realizar 2 prospecciones","Investigar, contactar y registrar a dos potenciales clientes esta semana.",contactsWeek.filter(function(t){return t.done;}).length,2,"#3978c8");
-  h+=progressPanel("Grabar 2 videos","Avanzar con la creación de contenido para Sinergia.",videosWeek.filter(function(t){return t.done;}).length,2,"#3978c8");
+  h+=progressPanel("Realizar 2 prospecciones","Investigar, contactar y registrar a dos potenciales clientes esta semana.",Math.min(2,contactsWeek.filter(function(t){return t.done;}).length),2,"#3978c8");
+  h+=progressPanel("Grabar 2 videos","Avanzar con la creación de contenido para Sinergia.",Math.min(2,videosWeek.filter(function(t){return t.done;}).length),2,"#3978c8");
   h+='</div>';
   h+='<div style="background:#f7f1ff;border:1px solid #e3d4f7;border-radius:14px;padding:12px;margin-bottom:14px">';
   h+='<h3 style="margin:0 0 10px;color:#69439a">Arte y exploración</h3>';
