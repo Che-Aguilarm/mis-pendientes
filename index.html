@@ -78,6 +78,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .cell .n{font-size:12px;color:var(--muted);font-weight:600}
 .more{font-size:11px;color:var(--muted)}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}.week{grid-template-columns:1fr}.day{min-height:0}}
+.todo-objectives{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.todo-objectives .panel{min-width:0}
+.todo-kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin-bottom:5px}
+@media(max-width:600px){.todo-objectives{grid-template-columns:1fr}.tabs{overflow-x:auto}.tabs button{flex:0 0 auto;padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 :root{--s:#1B4FD8;--p:#1E9BD7;--a:#6C5CE7;--art:#D6336C;--vida:#E8890C}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--s:#6F98FF;--p:#5CC8F5;--a:#A59BFF;--art:#FF7AAE;--vida:#FFB23F}}
@@ -139,7 +143,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       <div class="sub" id="sub"></div>
     </div>
     <div class="tabs" role="tablist" aria-label="Vista">
-      <button role="tab" data-v="dia" aria-selected="true">Día</button>
+      <button role="tab" data-v="todo" aria-selected="true">To-do</button>
+      <button role="tab" data-v="dia" aria-selected="false">Día</button>
       <button role="tab" data-v="semana" aria-selected="false">Semana</button>
       <button role="tab" data-v="mes" aria-selected="false">Mes</button>
       <button role="tab" data-v="ideas" aria-selected="false">Ideas</button>
@@ -185,7 +190,7 @@ function mon(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDa
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
 var now=new Date(), TODAY=fmt(now);
-var view="dia", cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+var view="todo", cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 var tasks=[],filt="all",daily={},events=[];
 function show(t){return filt==="all"||t.ch===filt||(t.ch==="a"&&(filt==="s"||filt==="p"))}
 
@@ -243,16 +248,39 @@ function load(){
   try{var r=localStorage.getItem(KEY);if(r){tasks=JSON.parse(r);return}}catch(e){}
   tasks=seed();
 }
-function ensureWeeklyClientTasks(){
-  var items=[
-    {id:2026120701,t:"Objetivo semanal: contactar a 2 posibles clientes por correo",d:"2026-12-07",c:"7",ch:"s",g:101,done:false},
-    {id:2026120702,t:"Avanzar con la prospección y enviar el primer correo a un posible cliente",d:"2026-12-10",c:"7",ch:"s",g:101,done:false},
-    {id:2026120703,t:"Enviar el segundo correo a otro posible cliente y revisar los contactos realizados",d:"2026-12-11",c:"7",ch:"s",g:101,done:false}
-  ];
+function ensureObjectiveTasks(){
   var changed=false;
-  items.forEach(function(item){
-    if(!tasks.some(function(t){return t.id===item.id})){tasks.push(item);changed=true}
-  });
+  // Retirar las tres tareas de prueba de la planificación semanal anterior.
+  var oldIds=[2026120701,2026120702,2026120703];
+  var before=tasks.length;
+  tasks=tasks.filter(function(t){return oldIds.indexOf(t.id)<0});
+  if(tasks.length!==before)changed=true;
+
+  // Lectura: cuatro sesiones semanales durante ocho semanas.
+  // Lunes, miércoles, viernes y domingo; 47 páginas por sesión.
+  var start=parse("2026-12-07"), end=parse("2027-01-31");
+  var readingDays=[1,3,5,0];
+  for(var d=new Date(start);d<=end;d=addDays(d,1)){
+    if(readingDays.indexOf(d.getDay())>=0){
+      var date=fmt(d), id=Number(date.replace(/-/g,"")+"2");
+      if(!tasks.some(function(t){return t.id===id})){
+        tasks.push({id:id,t:"Leer 47 páginas del libro Advertising",d:date,c:"5",ch:"art",g:104,objective:"reading",pages:47,done:false});
+        changed=true;
+      }
+    }
+  }
+
+  // Sinergia: investigar y contactar a un posible cliente cada día hábil.
+  // Cada contacto queda como una acción independiente y medible.
+  for(var c=new Date("2026-12-07T12:00:00");c<=parse("2026-12-31");c=addDays(c,1)){
+    if(c.getDay()!==0&&c.getDay()!==6){
+      var day=fmt(c), cid=Number(day.replace(/-/g,"")+"1");
+      if(!tasks.some(function(t){return t.id===cid})){
+        tasks.push({id:cid,t:"Investigar, contactar por correo y registrar a un posible cliente",d:day,c:"7",ch:"s",g:103,objective:"contact",done:false});
+        changed=true;
+      }
+    }
+  }
   if(changed)save();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}pushDb()}
@@ -284,6 +312,23 @@ function stats(){
   ];
   document.getElementById("stats").innerHTML=a.map(function(x){return '<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'}).join("");
   document.getElementById("sub").textContent=DIA[(now.getDay()+6)%7]+" "+now.getDate()+" de "+MES[now.getMonth()]+" de "+now.getFullYear();
+}
+
+function renderTodo(){
+  var s=fmt(cursor), list=byDate(s), done=list.filter(function(t){return t.done}).length;
+  var reading=tasks.filter(function(t){return t.objective==="reading"});
+  var readingDone=reading.filter(function(t){return t.done}).length;
+  var contacts=tasks.filter(function(t){return t.objective==="contact"});
+  var contactsDone=contacts.filter(function(t){return t.done}).length;
+  var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>To-do · '+DIA[(cursor.getDay()+6)%7]+' '+cursor.getDate()+' de '+MES[cursor.getMonth()]+'</h2><button class="ghost" data-a="today">Hoy</button><button class="ghost" data-a="next">›</button></div>';
+  h+='<div class="todo-objectives">';
+  h+='<div class="panel"><div class="todo-kicker">LECTURA · ADVERTISING</div><h3>'+readingDone+' de 32 sesiones completadas</h3><div class="bar"><i style="width:'+Math.min(100,readingDone/32*100)+'%"></i></div><div class="empty">47 páginas por sesión · 4 días por semana · objetivo aproximado: 1.500 páginas</div></div>';
+  h+='<div class="panel"><div class="todo-kicker">SINERGIA · CONTACTOS</div><h3>'+Math.min(10,contactsDone)+' de 10 contactos realizados</h3><div class="bar"><i style="background:var(--s);width:'+Math.min(100,contactsDone/10*100)+'%"></i></div><div class="empty">Un posible cliente por día hábil · fecha límite: 31 de diciembre</div></div>';
+  h+='</div>';
+  h+='<div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Tareas del día</h3><span class="tag">'+done+' de '+list.length+' completadas</span></div><div class="bar"><i style="width:'+(list.length?done/list.length*100:0)+'%"></i></div>';
+  h+=list.length?list.map(taskRow).join(""):'<div class="empty">No hay tareas programadas para este día. Puedes añadir una desde el formulario superior.</div>';
+  h+='</div>';
+  return h;
 }
 
 function renderDay(){
@@ -333,7 +378,7 @@ function render(){
   var iv=view==="ideas"||view==="metas"||view==="eventos";
   document.getElementById("stats").style.display=iv?"none":"";
   document.querySelector(".add").style.display=iv?"none":"";
-  document.getElementById("view").innerHTML=view==="dia"?renderDay():view==="semana"?renderWeek():view==="ideas"?renderIdeas():view==="metas"?renderGoals():view==="eventos"?renderEvents():renderMonth();
+  document.getElementById("view").innerHTML=view==="todo"?renderTodo():view==="dia"?renderDay():view==="semana"?renderWeek():view==="ideas"?renderIdeas():view==="metas"?renderGoals():view==="eventos"?renderEvents():renderMonth();
   document.querySelectorAll(".chan button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.f===filt?"true":"false")});
   document.querySelectorAll(".tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.v===view?"true":"false")});
   document.getElementById("nd").value=document.getElementById("nd").value||fmt(cursor);
@@ -453,12 +498,20 @@ function purgeOnce(){
 var BASE_GOALS=[
   {id:100,k:"largo",t:"Convertirme en una agencia",d:"",p:0,ch:"s"},
   {id:101,k:"medio",t:"Conseguir un cliente más o menos fijo para ofrecer mis servicios",d:"2026-12-31",p:100,ch:"s"},
-  {id:102,k:"medio",t:"Conocer mucho más de inglés",d:"2026-12-31",p:0,ch:"vida"}
+  {id:102,k:"medio",t:"Conocer mucho más de inglés",d:"2026-12-31",p:0,ch:"vida"},
+  {id:103,k:"medio",t:"Conseguir 10 contactos de potenciales clientes",d:"2026-12-31",p:100,ch:"s"},
+  {id:104,k:"medio",t:"Terminar el libro Advertising en aproximadamente dos meses",d:"2027-02-01",p:0,ch:"art"}
 ];
 function mergeGoals(){
-  if(seenIdeas.indexOf(9000002)>=0)return false;
+  var changed=false;
   if(!goals.length)goals=JSON.parse(JSON.stringify(BASE_GOALS));
-  seenIdeas.push(9000002);return true;
+  BASE_GOALS.forEach(function(base){
+    if(!goals.some(function(g){return g.id===base.id})){
+      goals.push(JSON.parse(JSON.stringify(base)));changed=true;
+    }
+  });
+  if(seenIdeas.indexOf(9000002)<0){seenIdeas.push(9000002);changed=true}
+  return changed;
 }
 function saveGoals(){try{localStorage.setItem(KEY+"-goals",JSON.stringify(goals))}catch(e){}pushDb()}
 function goalById(id){return goals.filter(function(g){return g.id===id})[0]}
@@ -603,10 +656,10 @@ function pushDb(){ /* GitHub Pages: los datos se guardan en localStorage en este
 loadIdeas();
 loadEvents();
 load();
-ensureWeeklyClientTasks();
 try{goals=JSON.parse(localStorage.getItem(KEY+"-goals")||"[]")}catch(e){goals=[]}
 if(purgeOnce()){save();saveIdeas()}
 if(mergeGoals())saveGoals();
+ensureObjectiveTasks();
 render();
 </script>
 </body>
