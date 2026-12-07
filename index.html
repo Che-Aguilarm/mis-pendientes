@@ -149,6 +149,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       <button role="tab" data-v="mes" aria-selected="false">Mes</button>
       <button role="tab" data-v="ideas" aria-selected="false">Ideas</button>
       <button role="tab" data-v="metas" aria-selected="false">Metas</button>
+      <button role="tab" data-v="objetivos" aria-selected="false">Objetivos</button>
       <button role="tab" data-v="eventos" aria-selected="false">Eventos</button>
     </div>
   </header>
@@ -428,10 +429,10 @@ function renderMonth(){
 
 function render(){
   stats();
-  var iv=view==="ideas"||view==="metas"||view==="eventos";
+  var iv=view==="ideas"||view==="metas"||view==="objetivos"||view==="eventos";
   document.getElementById("stats").style.display=iv?"none":"";
   document.querySelector(".add").style.display=iv?"none":"";
-  document.getElementById("view").innerHTML=view==="todo"?renderTodo():view==="dia"?renderDay():view==="semana"?renderWeek():view==="ideas"?renderIdeas():view==="metas"?renderGoals():view==="eventos"?renderEvents():renderMonth();
+  document.getElementById("view").innerHTML=view==="todo"?renderTodo():view==="dia"?renderDay():view==="semana"?renderWeek():view==="ideas"?renderIdeas():view==="metas"?renderGoals():view==="objetivos"?renderObjectives():view==="eventos"?renderEvents():renderMonth();
   document.querySelectorAll(".chan button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.f===filt?"true":"false")});
   document.querySelectorAll(".tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.v===view?"true":"false")});
   document.getElementById("nd").value=document.getElementById("nd").value||fmt(cursor);
@@ -667,6 +668,43 @@ document.addEventListener("change",function(e){
     saveEvents();render();
   }
 });
+
+function progressPanel(title,description,done,total,color){
+  var pct=total?Math.round(done/total*100):0;
+  return '<div class="panel" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><h3 style="margin:0 0 4px">'+title+'</h3><div class="empty" style="padding:0">'+description+'</div></div><strong style="white-space:nowrap">'+done+(total?' / '+total:'')+'</strong></div>'+(total?'<div class="bar" style="margin:10px 0 0"><i style="background:'+color+';width:'+pct+'%"></i></div>':'')+'</div>';
+}
+function renderObjectives(){
+  var today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  var ws=mon(today), we=addDays(ws,6), ms=new Date(today.getFullYear(),today.getMonth(),1), me=new Date(today.getFullYear(),today.getMonth()+1,0);
+  var a=fmt(ws), b=fmt(we), ma=fmt(ms), mb=fmt(me);
+  var week=tasks.filter(function(t){return t.d&&t.d>=a&&t.d<=b;});
+  var month=tasks.filter(function(t){return t.d&&t.d>=ma&&t.d<=mb;});
+  var contacts=month.filter(function(t){return t.objective==="contact";});
+  var contactsDone=contacts.filter(function(t){return t.done;}).length;
+  var films=week.filter(function(t){return t.area==="Cine";});
+  var albums=week.filter(function(t){return t.area==="Música";});
+  var reading=week.filter(function(t){return t.objective==="reading";});
+  var artWeek=week.filter(function(t){return t.ch==="art"&&!t.objective?.startsWith("video");});
+  var synergyWeek=week.filter(function(t){return t.ch==="s"||t.ch==="a";});
+  var videosMonth=month.filter(function(t){return t.c==="3"&&t.objective!=="video-prep";});
+  var videosDone=videosMonth.filter(function(t){return t.done;}).length;
+  var readingMonth=month.filter(function(t){return t.objective==="reading";});
+  var readingMonthDone=readingMonth.filter(function(t){return t.done;}).length;
+  var h='<div class="nav"><h2>Hacia dónde avanzan tus acciones</h2></div>';
+  h+='<div class="panel" style="margin-bottom:14px"><div class="todo-kicker">ENFOQUE DE LA SEMANA · '+fechaCorta(a)+' – '+fechaCorta(b)+'</div><h3 style="margin:0 0 6px">Equilibrar Sinergia y exploración artística</h3><div class="empty" style="padding:0">La intención es dedicar cuatro jornadas a Sinergia —clientes y contenido— y tres jornadas a intereses personales y artísticos. Las tareas diarias son los pasos concretos para avanzar.</div></div>';
+  h+='<h3 style="margin:14px 0 10px">Objetivos de la semana</h3>';
+  h+=progressPanel("Sinergia","Avanzar en prospección, relaciones con potenciales clientes y preparación de contenido. Acciones programadas esta semana.",synergyWeek.filter(function(t){return t.done;}).length,synergyWeek.length,"var(--s)");
+  h+=progressPanel("Arte y exploración personal","Reservar espacio para cine, música y exploración artística.",artWeek.filter(function(t){return t.done;}).length,artWeek.length,"var(--c4)");
+  h+=progressPanel("Ver una película","Una película durante la semana.",films.filter(function(t){return t.done;}).length,1,"var(--c4)");
+  h+=progressPanel("Escuchar un álbum","Un álbum durante la semana.",albums.filter(function(t){return t.done;}).length,1,"var(--c4)");
+  h+=progressPanel("Lectura · Advertising","Cuatro sesiones de lectura previstas esta semana.",reading.filter(function(t){return t.done;}).length,4,"var(--c4)");
+  h+='<div class="panel" style="margin:14px 0"><h3>Objetivos del mes · '+MES[today.getMonth()]+' '+today.getFullYear()+'</h3><div class="empty" style="padding:0">Resultados que queremos conseguir y a los que contribuyen las tareas semanales.</div></div>';
+  h+=progressPanel("Conseguir 10 contactos de potenciales clientes","Objetivo de Sinergia con fecha límite 31 de diciembre.",Math.min(10,contactsDone),10,"var(--s)");
+  h+=progressPanel("Crear y desarrollar contenido para Sinergia","Videos que están programados este mes. Cada uno debe tener su investigación y preparación dos días antes.",videosDone,videosMonth.length,"var(--s)");
+  h+=progressPanel("Avanzar con Advertising","Sesiones de lectura completadas este mes; el objetivo general es terminar el libro a inicios de febrero.",readingMonthDone,readingMonth.length,"var(--c4)");
+  h+='<div class="panel"><h3>Exploración artística continua</h3><div class="empty" style="padding:0">Además de la película y el álbum semanales, quedan abiertos los recordatorios de literatura y de nuevos artistas para explorarlos sin una obligación de frecuencia todavía.</div></div>';
+  return h;
+}
 
 function renderGoals(){
   var h="";
