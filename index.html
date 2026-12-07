@@ -316,11 +316,11 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}pu
 function nextId(){return tasks.reduce(function(m,t){return Math.max(m,t.id)},0)+1}
 function syncVideoPrepTasks(){
   var changed=false;
-  var videos=tasks.filter(function(t){return t.c==="3"&&t.d&&!t.objective;});
+  var videos=tasks.filter(function(t){return t.c==="3"&&t.d&&t.objective!=="video-prep";});
   videos.forEach(function(v){
     var prep=tasks.find(function(t){return t.objective==="video-prep"&&t.prepFor===v.id;});
     var prepDate=fmt(addDays(parse(v.d),-2));
-    var prepTitle="Investigar y preparar video: "+v.t.replace(/^Video:\\s*/i,"");
+    var prepTitle="Investigar y preparar video: "+v.t.replace(/^Video:\s*/i,"");
     if(!prep){
       tasks.push({id:nextId(),t:prepTitle,d:prepDate,c:"4",ch:v.ch||"s",objective:"video-prep",prepFor:v.id,done:false});
       changed=true;
