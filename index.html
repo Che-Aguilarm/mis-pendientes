@@ -257,10 +257,9 @@ function ensureObjectiveTasks(){
   tasks=tasks.filter(function(t){return oldIds.indexOf(t.id)<0});
   if(tasks.length!==before)changed=true;
 
-  // Lectura: cuatro sesiones semanales durante ocho semanas.
-  // Lunes, miércoles, viernes y domingo; 47 páginas por sesión.
+  // Lectura: cuatro sesiones semanales, de lunes a jueves, 47 páginas por sesión.
   var start=parse("2026-12-07"), end=parse("2027-01-31");
-  var readingDays=[1,3,5,0];
+  var readingDays=[1,2,3,4];
   for(var d=new Date(start);d<=end;d=addDays(d,1)){
     if(readingDays.indexOf(d.getDay())>=0){
       var date=fmt(d), id=Number(date.replace(/-/g,"")+"2");
@@ -270,6 +269,20 @@ function ensureObjectiveTasks(){
       }
     }
   }
+  // Reubicar las sesiones ya creadas para que cada semana quede de lunes a jueves,
+  // conservando su estado y sus páginas registradas.
+  var readingWeeks={};
+  tasks.filter(function(t){return t.objective==="reading"&&t.d;}).forEach(function(t){
+    var monday=fmt(mon(parse(t.d)));
+    (readingWeeks[monday]||(readingWeeks[monday]=[])).push(t);
+  });
+  Object.keys(readingWeeks).forEach(function(monday){
+    var items=readingWeeks[monday].sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0;});
+    items.forEach(function(t,i){
+      var target=fmt(addDays(parse(monday),i));
+      if(i<4&&t.d!==target){t.d=target;changed=true;}
+    });
+  })
 
   // Sinergia: investigar y contactar a un posible cliente cada día hábil.
   // Cada contacto queda como una acción independiente y medible.
@@ -283,23 +296,20 @@ function ensureObjectiveTasks(){
     }
   }
 
-  // Arte: una película y un álbum por semana. Se mantiene un horizonte móvil
-  // de ocho semanas para que la planificación semanal continúe automáticamente.
-  var weekStart=mon(now);
-  for(var w=0;w<8;w++){
-    var sunday=addDays(weekStart,6), weekDate=fmt(weekStart);
-    var filmId=Number(weekDate.replace(/-/g,"")+"3");
-    var albumId=Number(weekDate.replace(/-/g,"")+"4");
-    if(!tasks.some(function(t){return t.id===filmId})){
-      tasks.push({id:filmId,t:"Ver una película esta semana",d:fmt(sunday),c:"5",ch:"art",area:"Cine",objective:"weekly-art",repeat:"weekly",done:false});
+  // Arte y exploración: actividades abiertas en To-do, sin fecha fija.
+  var oldArt=tasks.filter(function(t){return t.objective==="weekly-art"&&t.d;});
+  if(oldArt.length){tasks=tasks.filter(function(t){return !(t.objective==="weekly-art"&&t.d);});changed=true;}
+  [
+    {id:2026120793,t:"Ver una película esta semana",area:"Cine"},
+    {id:2026120794,t:"Escuchar un álbum esta semana",area:"Música"},
+    {id:2026120795,t:"Leer poesía de un poeta",area:"Literatura"},
+    {id:2026120796,t:"Explorar la obra de un artista",area:"Pintura y artes visuales"}
+  ].forEach(function(v){
+    if(!tasks.some(function(t){return t.id===v.id})){
+      tasks.push({id:v.id,t:v.t,d:"",c:"5",ch:"art",area:v.area,objective:"weekly-art",reminder:true,done:false});
       changed=true;
     }
-    if(!tasks.some(function(t){return t.id===albumId})){
-      tasks.push({id:albumId,t:"Escuchar un álbum esta semana",d:fmt(sunday),c:"5",ch:"art",area:"Música",objective:"weekly-art",repeat:"weekly",done:false});
-      changed=true;
-    }
-    weekStart=addDays(weekStart,7);
-  }
+  });
 
   // Recordatorios abiertos: sin fecha obligatoria por ahora.
   if(!tasks.some(function(t){return t.id===2026120791})){
@@ -321,7 +331,7 @@ function syncVideoPrepTasks(){
   videos.forEach(function(v){
     var prep=tasks.find(function(t){return t.objective==="video-prep"&&t.prepFor===v.id;});
     var prepDate=fmt(addDays(parse(v.d),-2));
-    var prepTitle="Investigar y preparar video: "+v.t.replace(/^Video:\s*/i,"");
+    var prepTitle="Investigar y preparar copy para el video del "+DIA[(parse(v.d).getDay()+6)%7]+" "+fechaCorta(v.d)+": "+v.t.replace(/^Video:\s*/i,"");
     if(!prep){
       tasks.push({id:nextId(),t:prepTitle,d:prepDate,c:"4",ch:v.ch||"s",objective:"video-prep",prepFor:v.id,done:false});
       changed=true;
@@ -368,15 +378,28 @@ function stats(){
 
 function renderTodo(){
   var s=fmt(cursor), list=byDate(s), done=list.filter(function(t){return t.done}).length;
-  var reading=tasks.filter(function(t){return t.objective==="reading"});
-  var readingDone=reading.filter(function(t){return t.done}).length;
-  var contacts=tasks.filter(function(t){return t.objective==="contact"});
-  var contactsDone=contacts.filter(function(t){return t.done}).length;
+  var weekStart=mon(cursor), weekEnd=addDays(weekStart,6), wa=fmt(weekStart), wb=fmt(weekEnd);
+  var weekTasks=tasks.filter(function(t){return t.d&&t.d>=wa&&t.d<=wb;});
+  var reading=weekTasks.filter(function(t){return t.objective==="reading";});
+  var pagesDone=reading.filter(function(t){return t.done;}).reduce(function(n,t){return n+(Number(t.pages)||47);},0);
+  var readingSessionsDone=reading.filter(function(t){return t.done;}).length;
+  var contacts=weekTasks.filter(function(t){return t.objective==="contact";});
+  var contactsDone=contacts.filter(function(t){return t.done;}).length;
+  var videos=weekTasks.filter(function(t){return t.c==="3"&&t.objective!=="video-prep";});
+  var videosDone=videos.filter(function(t){return t.done;}).length;
+  var videoPreparations=weekTasks.filter(function(t){return t.objective==="video-prep";});
   var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>To-do · '+DIA[(cursor.getDay()+6)%7]+' '+cursor.getDate()+' de '+MES[cursor.getMonth()]+'</h2><button class="ghost" data-a="today">Hoy</button><button class="ghost" data-a="next">›</button></div>';
-  h+='<div class="todo-objectives">';
-  h+='<div class="panel"><div class="todo-kicker">LECTURA · ADVERTISING</div><h3>'+readingDone+' de 32 sesiones completadas</h3><div class="bar"><i style="width:'+Math.min(100,readingDone/32*100)+'%"></i></div><div class="empty">47 páginas por sesión · 4 días por semana · objetivo aproximado: 1.500 páginas</div></div>';
-  h+='<div class="panel"><div class="todo-kicker">SINERGIA · CONTACTOS</div><h3>'+Math.min(10,contactsDone)+' de 10 contactos realizados</h3><div class="bar"><i style="background:var(--s);width:'+Math.min(100,contactsDone/10*100)+'%"></i></div><div class="empty">Un posible cliente por día hábil · fecha límite: 31 de diciembre</div></div>';
-  h+='</div>';
+  h+='<div class="panel" style="margin-bottom:14px;background:#eef5ff;border:1px solid #d4e2f5"><div class="todo-kicker" style="color:#315f9b">RESUMEN DE OBJETIVOS · '+fechaCorta(wa)+' – '+fechaCorta(wb)+'</div><h3 style="margin:0 0 10px;color:#234a7b">Esta semana</h3>';
+  h+='<div style="margin-bottom:10px"><strong>Lectura · '+pagesDone+' / 188 páginas</strong><div class="bar"><i style="width:'+Math.min(100,pagesDone/188*100)+'%"></i></div><div class="empty" style="padding:3px 0 0">47 páginas por día, de lunes a jueves. Objetivo mayor: terminar el libro de unas 500 páginas en dos meses. '+readingSessionsDone+' de 4 sesiones completadas.</div></div>';
+  h+='<div style="margin-bottom:10px"><strong>Sinergia · Prospección: '+contactsDone+' / 2</strong><div class="bar"><i style="background:var(--s);width:'+Math.min(100,contactsDone/2*100)+'%"></i></div></div>';
+  h+='<div style="margin-bottom:8px"><strong>Videos · '+videosDone+' / 2 grabados</strong><div class="bar"><i style="background:var(--s);width:'+Math.min(100,videosDone/2*100)+'%"></i></div></div>';
+  if(videos.length){
+    h+='<div class="empty" style="padding:0 0 4px"><strong>Videos de esta semana:</strong></div>';
+    h+=videos.map(function(v){var prep=videoPreparations.find(function(p){return p.prepFor===v.id;});return '<div class="empty" style="padding:2px 0">• '+v.t+' · '+DIA[(parse(v.d).getDay()+6)%7]+' '+fechaCorta(v.d)+(prep?' — preparación: '+(prep.done?'completada':'pendiente'):'')+'</div>';}).join("");
+  }else{
+    h+='<div class="empty" style="padding:0">Recuerda revisar la planificación de los dos videos de la semana y avanzar con su investigación y copy antes de grabarlos.</div>';
+  }
+  h+='<div class="empty" style="padding:8px 0 0">Arte y exploración: una película, un álbum, poesía y descubrir la obra de un artista. Estas actividades quedan abiertas durante toda la semana, sin día fijo.</div></div>';
   h+='<div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Tareas del día</h3><span class="tag">'+done+' de '+list.length+' completadas</span></div><div class="bar"><i style="width:'+(list.length?done/list.length*100:0)+'%"></i></div>';
   h+=list.length?list.map(taskRow).join(""):'<div class="empty">No hay tareas programadas para este día. Puedes añadir una desde el formulario superior.</div>';
   h+='</div>';
@@ -410,7 +433,7 @@ function renderWeekBase(){
   var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>'+st.getDate()+' '+MES[st.getMonth()].slice(0,3)+' – '+en.getDate()+' '+MES[en.getMonth()].slice(0,3)+' '+en.getFullYear()+'</h2><button class="ghost" data-a="today">Esta semana</button><button class="ghost" data-a="next">›</button></div><div class="week">';
   for(var i=0;i<7;i++){
     var d=addDays(st,i), s=fmt(d);
-    h+='<div class="day'+(s===TODAY?' today':'')+'" data-day="'+s+'"><h4>'+DIA[i]+'<b>'+d.getDate()+'</b></h4>'+byDate(s).map(chip).join("")+eventsByDate(s).map(eventChip).join("")+'</div>';
+    h+='<div class="day'+(s===TODAY?' today':'')+'" data-day="'+s+'"><h4>'+DIA[i]+'<b>'+d.getDate()+'</b></h4>'+eventsByDate(s).map(eventChip).join("")+'</div>';
   }
   return h+'</div>';
 }
@@ -420,9 +443,9 @@ function renderMonth(){
   var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>'+MES[cursor.getMonth()]+' '+cursor.getFullYear()+'</h2><button class="ghost" data-a="today">Este mes</button><button class="ghost" data-a="next">›</button></div><div class="scroll"><div class="month">';
   DIA.forEach(function(x){h+='<div class="dow">'+x+'</div>'});
   for(var i=0;i<42;i++){
-    var d=addDays(st,i), s=fmt(d), l=byDate(s), ev=eventsByDate(s);
+    var d=addDays(st,i), s=fmt(d), ev=eventsByDate(s);
     if(i>=35&&d.getMonth()!==cursor.getMonth())break;
-    h+='<div class="cell'+(s===TODAY?' today':'')+(d.getMonth()!==cursor.getMonth()?' out':'')+'" data-day="'+s+'"><div class="n">'+d.getDate()+'</div>'+l.slice(0,2).map(chip).join("")+ev.slice(0,2).map(eventChip).join("")+(l.length+ev.length>2?'<div class="more">+'+(l.length+ev.length-2)+' más</div>':'')+'</div>';
+    h+='<div class="cell'+(s===TODAY?' today':'')+(d.getMonth()!==cursor.getMonth()?' out':'')+'" data-day="'+s+'"><div class="n">'+d.getDate()+'</div>'+ev.slice(0,2).map(eventChip).join("")+(ev.length>2?'<div class="more">+'+(ev.length-2)+' más</div>':'')+'</div>';
   }
   return h+'</div></div>';
 }
@@ -618,7 +641,7 @@ document.addEventListener("click",function(e){
 var calendarPointer=null, suppressCalendarClick=false;
 function clearCalendarDropTargets(){document.querySelectorAll(".drop-target").forEach(function(el){el.classList.remove("drop-target")})}
 document.addEventListener("pointerdown",function(e){
-  var chip=e.target.closest(".event-chip, .day .chip, .cell .chip");
+  var chip=e.target.closest(".event-chip");
   if(!chip||!e.isPrimary)return;
   var isEvent=chip.classList.contains("event-chip");
   calendarPointer={kind:isEvent?"event":"task",id:isEvent?+chip.dataset.eid:+chip.dataset.id,pointerId:e.pointerId,x:e.clientX,y:e.clientY,dragging:false};
@@ -649,7 +672,7 @@ document.addEventListener("pointerup",function(e){
 });
 document.addEventListener("pointercancel",function(){calendarPointer=null;clearCalendarDropTargets();suppressCalendarClick=false});
 document.addEventListener("click",function(e){
-  if(suppressCalendarClick&&e.target.closest(".event-chip, .day .chip, .cell .chip, .cell[data-day]")){
+  if(suppressCalendarClick&&e.target.closest(".event-chip, .cell[data-day]")){
     e.preventDefault();e.stopPropagation();suppressCalendarClick=false;
   }
 },true);
