@@ -55,6 +55,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
 .k1{color:var(--c1)}.k2{color:var(--c2)}.k3{color:var(--c3)}.k4{color:var(--c4)}.k5{color:#D6336C}.k6{color:#C9890B}
 .dt{font:inherit;font-size:13px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:2px 4px;width:128px}
+.date-edit{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap}
+.date-edit .dt{width:140px;background:var(--bg);color:var(--ink);padding:6px}
 .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:18px;padding:0 4px}
 .empty{color:var(--muted);padding:10px 0;font-size:14px}
 .late h3{color:var(--c2)}
@@ -483,7 +485,7 @@ function renderEvents(){
   h+='<input type="text" id="ev-place" placeholder="Lugar, dirección o enlace" aria-label="Lugar o enlace"><input type="text" id="ev-notes" placeholder="Notas (opcional)" aria-label="Notas"><button class="btn" data-a="event-add">Guardar evento</button></div></div>';
   var list=events.slice().sort(function(a,b){return (a.d+a.time).localeCompare(b.d+b.time)});
   h+='<div class="panel"><h3>Eventos registrados ('+list.length+')</h3>';
-  h+=list.length?list.map(function(v){return '<div class="task" data-eid="'+v.id+'" style="align-items:flex-start;flex-wrap:wrap;border-left:5px solid var(--c4);padding-left:10px"><div class="tt"><b>'+esc(v.t)+'</b><div class="sub">'+esc(v.d)+' · '+esc(v.time||'Sin hora')+' · '+esc(v.type)+' · '+esc(v.mode)+'</div><div class="sub">'+esc(v.place||'Sin lugar o enlace')+(v.notes?' · '+esc(v.notes):'')+'</div></div><select class="dt" data-a="event-status" aria-label="Estado"><option'+(v.status==="Por evaluar"?' selected':'')+'>Por evaluar</option><option'+(v.status==="Asistiré"?' selected':'')+'>Asistiré</option><option'+(v.status==="No asistiré"?' selected':'')+'>No asistiré</option></select><button class="x" data-a="event-del" aria-label="Eliminar evento">×</button></div>'}).join(''):'<div class="empty">Aún no has registrado eventos. Puedes guardar aquí actividades que encuentres y decidir después si asistirás.</div>';
+  h+=list.length?list.map(function(v){return '<div class="task" data-eid="'+v.id+'" style="align-items:flex-start;flex-wrap:wrap;border-left:5px solid var(--c4);padding-left:10px"><div class="tt"><b>'+esc(v.t)+'</b><div class="sub">'+esc(v.d)+' · '+esc(v.time||'Sin hora')+' · '+esc(v.type)+' · '+esc(v.mode)+'</div><div class="sub">'+esc(v.place||'Sin lugar o enlace')+(v.notes?' · '+esc(v.notes):'')+'</div></div><label class="date-edit">Fecha <input class="dt" type="date" data-a="event-date" value="'+esc(v.d)+'" aria-label="Cambiar fecha del evento"></label><label class="date-edit">Hora <input class="dt" type="time" data-a="event-time" value="'+esc(v.time||'')+'" aria-label="Cambiar hora del evento"></label><select class="dt" data-a="event-status" aria-label="Estado"><option'+(v.status==="Por evaluar"?' selected':'')+'>Por evaluar</option><option'+(v.status==="Asistiré"?' selected':'')+'>Asistiré</option><option'+(v.status==="No asistiré"?' selected':'')+'>No asistiré</option></select><button class="x" data-a="event-del" aria-label="Eliminar evento">×</button></div>'}).join(''):'<div class="empty">Aún no has registrado eventos. Puedes guardar aquí actividades que encuentres y decidir después si asistirás.</div>';
   return h+'</div>';
 }
 function loadEvents(){try{events=JSON.parse(localStorage.getItem(KEY+"-events")||"[]")}catch(e){events=[]}var preset=events.some(function(v){return v.id===2026121501});if(!preset){events.push({id:2026121501,t:"Cine relacionado con moda",d:"2026-12-15",time:"16:30",type:"Proyección de película",mode:"Presencial",place:"Por confirmar",notes:"Evento por evaluar; confirmar lugar y detalles",status:"Por evaluar"});saveEvents()}}
@@ -500,9 +502,18 @@ document.addEventListener("click",function(e){
   events=events.filter(function(v){return v.id!==id});saveEvents();render();
 });
 document.addEventListener("change",function(e){
-  if(e.target.dataset&&e.target.dataset.a==="event-status"){
-    var id=+e.target.closest("[data-eid]").dataset.eid;
-    events.forEach(function(v){if(v.id===id)v.status=e.target.value});saveEvents();render();
+  if(!e.target.dataset)return;
+  var a=e.target.dataset.a;
+  if(a==="event-status"||a==="event-date"||a==="event-time"){
+    var row=e.target.closest("[data-eid]"), id=row?+row.dataset.eid:0;
+    events.forEach(function(v){
+      if(v.id===id){
+        if(a==="event-status")v.status=e.target.value;
+        if(a==="event-date"&&e.target.value)v.d=e.target.value;
+        if(a==="event-time")v.time=e.target.value;
+      }
+    });
+    saveEvents();render();
   }
 });
 
