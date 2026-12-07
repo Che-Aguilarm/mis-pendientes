@@ -284,6 +284,8 @@ function ensureObjectiveTasks(){
     items.forEach(function(t,i){
       if(i>=4){tasks=tasks.filter(function(x){return x.id!==t.id;});changed=true;return;}
       var target=fmt(addDays(parse(monday),i));
+      var normalizedId=Number(target.replace(/-/g,"")+"2");
+      if(t.id!==normalizedId){t.id=normalizedId;changed=true;}
       if(t.d!==target){t.d=target;changed=true;}
     });
   })
