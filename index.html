@@ -258,7 +258,7 @@ function taskRow(t){
     '<button class="chk" data-a="tog" aria-label="Marcar como hecho">'+(t.done?'✓':'')+'</button>'+
     '<span class="tt">'+esc(t.t)+'</span>'+
     '<span class="tag ch-'+(t.ch||"p")+'">'+(CH[t.ch]||"")+'</span>'+'<span class="tag" style="color:var(--muted);border-color:var(--line)">'+CATS[t.c]+'</span>'+(t.g&&goalById(t.g)?'<span class="tag" style="color:var(--ink);border-color:var(--cc)">→ '+esc(goalById(t.g).t.slice(0,28))+'</span>':'')+
-    '<input class="dt" type="date" data-a="date" value="'+t.d+'" aria-label="Cambiar fecha">'+
+    '<label class="date-edit">Mover a <input class="dt" type="date" data-a="date" value="'+t.d+'" aria-label="Cambiar fecha de la tarea"></label>'+
     '<button class="x" data-a="del" aria-label="Eliminar">×</button></div>';
 }
 function chip(t){
