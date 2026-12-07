@@ -124,6 +124,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   .panel [style*="width:80px"]{width:62px!important}
 }
 .event-chip{user-select:none;touch-action:pan-y}
+.drop-target-area{margin-top:10px;padding:18px 10px;text-align:center;border:1px dashed var(--c4);border-radius:8px;color:var(--c4);font-weight:600}
 .event-chip.dragging{opacity:.4}
 .drop-target{outline:2px dashed var(--c4)!important;outline-offset:-3px;background:color-mix(in srgb,var(--c4) 9%,var(--surface))!important}
 .day,.cell{transition:background .12s,outline .12s}
@@ -294,7 +295,8 @@ function renderDay(){
   var up=tasks.filter(function(t){return !t.done&&t.d>s&&show(t)}).sort(function(a,b){return a.d<b.d?-1:1}).slice(0,5);
   var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>'+DIA[(cursor.getDay()+6)%7]+' '+cursor.getDate()+' de '+MES[cursor.getMonth()]+'</h2><button class="ghost" data-a="today">Hoy</button><button class="ghost" data-a="next">›</button></div>';
   h+=blogBox(s);
-  var ev=eventsByDate(s); h+=`<div class="panel drop-day" data-day="${s}" style="margin-bottom:14px;border-left:5px solid var(--c4)"><h3>Eventos</h3>${ev.length?ev.map(eventChip).join(""):'<div class="empty">Arrastra aquí un evento para moverlo a este día</div>'}</div>`;
+  var ev=eventsByDate(s); h+=`<div class="panel" style="margin-bottom:14px;border-left:5px solid var(--c4)"><h3>Eventos de este día</h3>${ev.length?ev.map(eventChip).join(""):'<div class="empty">No hay eventos programados.</div>'}</div>`;
+  h+=`<div class="panel" style="margin-bottom:14px"><h3>Reprogramar eventos</h3><div class="empty">Arrastra un evento de esta lista hasta el recuadro de destino.</div>${events.filter(function(v){return v.status!=="No asistiré"}).map(eventChip).join("")}<div class="drop-day drop-target-area" data-day="${s}">＋ Soltar aquí para mover al ${s}</div></div>`;
   h+='<div class="cols"><div>';
   if(late.length)h+='<div class="panel late" style="margin-bottom:14px"><h3>Atrasados</h3>'+late.map(taskRow).join("")+'</div>';
   h+='<div class="panel"><h3>Para este día ('+done+' de '+list.length+')</h3><div class="bar"><i style="width:'+pct+'%"></i></div>'+(list.length?list.map(taskRow).join(""):'<div class="empty">Nada programado. Añade un pendiente arriba o arrastra uno desde Próximos.</div>')+'</div></div>';
