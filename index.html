@@ -392,20 +392,20 @@ function renderTodo(){
   var videosDone=videos.filter(function(t){return t.done;}).length;
   var videoPreparations=weekTasks.filter(function(t){return t.objective==="video-prep";});
   var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>To-do · '+DIA[(cursor.getDay()+6)%7]+' '+cursor.getDate()+' de '+MES[cursor.getMonth()]+'</h2><button class="ghost" data-a="today">Hoy</button><button class="ghost" data-a="next">›</button></div>';
-  h+='<div class="panel" style="margin-bottom:14px;background:#eef5ff;border:1px solid #d4e2f5"><div class="todo-kicker" style="color:#315f9b">RESUMEN DE OBJETIVOS · '+fechaCorta(wa)+' – '+fechaCorta(wb)+'</div><h3 style="margin:0 0 10px;color:#234a7b">Esta semana</h3>';
-  h+='<div style="margin-bottom:10px"><strong>Lectura · '+pagesDone+' / 188 páginas</strong><div class="bar"><i style="width:'+Math.min(100,pagesDone/188*100)+'%"></i></div><div class="empty" style="padding:3px 0 0">47 páginas por día, de lunes a jueves. Objetivo mayor: terminar el libro de unas 500 páginas en dos meses. '+readingSessionsDone+' de 4 sesiones completadas.</div></div>';
-  h+='<div style="margin-bottom:10px"><strong>Sinergia · Prospección: '+contactsDone+' / 2</strong><div class="bar"><i style="background:var(--s);width:'+Math.min(100,contactsDone/2*100)+'%"></i></div></div>';
-  h+='<div style="margin-bottom:8px"><strong>Videos · '+videosDone+' / 2 grabados</strong><div class="bar"><i style="background:var(--s);width:'+Math.min(100,videosDone/2*100)+'%"></i></div></div>';
-  if(videos.length){
-    h+='<div class="empty" style="padding:0 0 4px"><strong>Videos de esta semana:</strong></div>';
-    h+=videos.map(function(v){var prep=videoPreparations.find(function(p){return p.prepFor===v.id;});return '<div class="empty" style="padding:2px 0">• '+v.t+' · '+DIA[(parse(v.d).getDay()+6)%7]+' '+fechaCorta(v.d)+(prep?' — preparación: '+(prep.done?'completada':'pendiente'):'')+'</div>';}).join("");
-  }else{
-    h+='<div class="empty" style="padding:0">Recuerda revisar la planificación de los dos videos de la semana y avanzar con su investigación y copy antes de grabarlos.</div>';
-  }
-  h+='<div class="empty" style="padding:8px 0 0">Arte y exploración: una película, un álbum, poesía y descubrir la obra de un artista. Estas actividades quedan abiertas durante toda la semana, sin día fijo.</div></div>';
   h+='<div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Tareas del día</h3><span class="tag">'+done+' de '+list.length+' completadas</span></div><div class="bar"><i style="width:'+(list.length?done/list.length*100:0)+'%"></i></div>';
   h+=list.length?list.map(taskRow).join(""):'<div class="empty">No hay tareas programadas para este día. Puedes añadir una desde el formulario superior.</div>';
   h+='</div>';
+  h+='<div class="panel" style="margin-top:14px;background:#eef5ff;border:1px solid #d4e2f5"><div class="todo-kicker" style="color:#315f9b">RESUMEN DE OBJETIVOS · '+fechaCorta(wa)+' – '+fechaCorta(wb)+'</div><h3 style="margin:0 0 10px;color:#234a7b">Avance de esta semana</h3>';
+  h+='<div style="margin-bottom:12px"><strong>Lectura · '+Math.min(188,pagesDone)+' / 188 páginas</strong><div class="bar"><i style="width:'+Math.min(100,pagesDone/188*100)+'%"></i></div><div class="empty" style="padding:3px 0 0">'+readingSessionsDone+' de 4 sesiones completadas. Cada sesión suma 47 páginas, de lunes a jueves. '+Math.max(0,4-readingSessionsDone)+' sesiones pendientes. Objetivo mayor: terminar el libro de unas 500 páginas en dos meses.</div></div>';
+  h+='<div style="margin-bottom:12px"><strong>Sinergia · Prospecciones: '+Math.min(2,contactsDone)+' / 2</strong><div class="bar"><i style="background:var(--s);width:'+Math.min(100,contactsDone/2*100)+'%"></i></div><div class="empty" style="padding:3px 0 0">'+(Math.max(0,2-contactsDone)===0?'Objetivo semanal cumplido.': 'Te '+(2-contactsDone===1?'falta':'faltan')+' '+(2-contactsDone)+' prospección'+(2-contactsDone===1?'':'es')+' para completar el objetivo.')+'</div></div>';
+  h+='<div style="margin-bottom:10px"><strong>Videos · '+Math.min(2,videosDone)+' / 2 grabados</strong><div class="bar"><i style="background:var(--s);width:'+Math.min(100,videosDone/2*100)+'%"></i></div><div class="empty" style="padding:3px 0 0">'+(Math.max(0,2-videosDone)===0?'Objetivo semanal cumplido.':'Te faltan '+(2-videosDone)+' video'+(2-videosDone===1?'':'s')+' por grabar.')+'</div></div>';
+  if(videos.length){
+    h+='<div class="empty" style="padding:0 0 4px"><strong>Recordatorio de grabaciones:</strong></div>';
+    h+=videos.map(function(v){var prep=videoPreparations.find(function(p){return p.prepFor===v.id;});return '<div class="empty" style="padding:2px 0">• '+v.t+' · '+DIA[(parse(v.d).getDay()+6)%7]+' '+fechaCorta(v.d)+(prep?' — investigación y copy: '+(prep.done?'completados':'pendientes'):'')+'</div>';}).join("");
+  }else{
+    h+='<div class="empty" style="padding:0">Revisa qué dos videos quieres grabar esta semana y avanza con la investigación y el copy antes de cada grabación.</div>';
+  }
+  h+='<div class="empty" style="padding:8px 0 0">Arte y exploración: película, álbum, poesía y obra de un artista. Puedes avanzar en estas actividades desde los recordatorios abiertos, sin asignarles un día fijo.</div></div>';
   var reminders=tasks.filter(function(t){return !t.d&&t.reminder&&show(t)});
   h+='<div class="panel" style="margin-top:14px"><h3>Recordatorios abiertos</h3>'+(reminders.length?reminders.map(taskRow).join(""):'<div class="empty">No hay recordatorios abiertos.</div>')+'</div>';
   return h;
