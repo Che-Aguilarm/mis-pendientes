@@ -309,10 +309,33 @@ function ensureObjectiveTasks(){
     tasks.push({id:2026120792,t:"Recordatorio: explorar nuevos artistas y obras de pintura y artes visuales",d:"",c:"5",ch:"art",area:"Pintura y artes visuales",reminder:true,done:false});
     changed=true;
   }
+  if(syncVideoPrepTasks())changed=true;
   if(changed)save();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}pushDb()}
 function nextId(){return tasks.reduce(function(m,t){return Math.max(m,t.id)},0)+1}
+function syncVideoPrepTasks(){
+  var changed=false;
+  var videos=tasks.filter(function(t){return t.c==="3"&&t.d&&!t.objective;});
+  videos.forEach(function(v){
+    var prep=tasks.find(function(t){return t.objective==="video-prep"&&t.prepFor===v.id;});
+    var prepDate=fmt(addDays(parse(v.d),-2));
+    var prepTitle="Investigar y preparar video: "+v.t.replace(/^Video:\\s*/i,"");
+    if(!prep){
+      tasks.push({id:nextId(),t:prepTitle,d:prepDate,c:"4",ch:v.ch||"s",objective:"video-prep",prepFor:v.id,done:false});
+      changed=true;
+    }else{
+      if(prep.d!==prepDate){prep.d=prepDate;changed=true;}
+      if(prep.t!==prepTitle){prep.t=prepTitle;changed=true;}
+      if(prep.ch!==(v.ch||"s")){prep.ch=v.ch||"s";changed=true;}
+    }
+  });
+  var validIds=videos.map(function(v){return v.id;});
+  var before=tasks.length;
+  tasks=tasks.filter(function(t){return t.objective!=="video-prep"||validIds.indexOf(t.prepFor)>=0;});
+  if(tasks.length!==before)changed=true;
+  return changed;
+}
 
 function taskRow(t){
   return '<div class="task ch-'+(t.ch||"p")+(t.done?' done':'')+'" data-id="'+t.id+'">'+
@@ -494,7 +517,7 @@ document.addEventListener("click",function(e){
     if(a==="next"){shift(1);render();return}
     if(a==="today"){cursor=new Date(now.getFullYear(),now.getMonth(),now.getDate());render();return}
     if(a==="tog"){tasks.forEach(function(t){if(t.id===id)t.done=!t.done});save();render();return}
-    if(a==="del"){tasks=tasks.filter(function(t){return t.id!==id});save();render();return}
+    if(a==="del"){tasks=tasks.filter(function(t){return t.id!==id});syncVideoPrepTasks();save();render();return}
     return;
   }
   var cell=e.target.closest(".cell[data-day]");
@@ -505,14 +528,14 @@ document.addEventListener("click",function(e){
 document.addEventListener("change",function(e){
   if(e.target.dataset&&e.target.dataset.a==="date"){
     var id=+e.target.closest("[data-id]").dataset.id;
-    tasks.forEach(function(t){if(t.id===id)t.d=e.target.value});save();render();
+    tasks.forEach(function(t){if(t.id===id)t.d=e.target.value});syncVideoPrepTasks();save();render();
   }
 });
 function addTask(){
   var t=document.getElementById("nt"), v=t.value.trim();
   if(!v){t.focus();return}
   tasks.push({id:nextId(),t:v,d:document.getElementById("nd").value,c:document.getElementById("nc").value,ch:document.getElementById("nh").value,done:false});
-  t.value="";save();render();
+  t.value="";syncVideoPrepTasks();save();render();
 }
 document.getElementById("add").addEventListener("click",addTask);
 document.getElementById("nt").addEventListener("keydown",function(e){if(e.key==="Enter")addTask()});
