@@ -117,13 +117,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   .chip{font-size:13px;white-space:normal;padding:6px 8px}
   .month{min-width:0;gap:3px}
   .cell{min-height:52px;padding:3px;text-align:center}
-  .cell .chip{display:inline-block;width:9px;height:9px;padding:0;border-radius:50%;margin:1px;font-size:0;border:0;background:var(--cc);pointer-events:none;vertical-align:top}
+  .cell .chip{display:inline-block;width:9px;height:9px;padding:0;border-radius:50%;margin:1px;font-size:0;border:0;background:var(--cc);pointer-events:none;vertical-align:top}\n  .cell .event-chip{pointer-events:auto;touch-action:none;width:13px;height:13px;margin:1px;border:0;background:var(--c4);cursor:grab}
   .cell .chip span{display:none}
   .cell .more{font-size:10px}
   .panel [style*="width:150px"]{width:auto!important;font-size:12px!important}
   .panel [style*="width:80px"]{width:62px!important}
 }
-.event-chip{user-select:none;touch-action:pan-y}
+.event-chip{user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}.event-chip:active{cursor:grabbing}
 .drop-target-area{margin-top:10px;padding:18px 10px;text-align:center;border:1px dashed var(--c4);border-radius:8px;color:var(--c4);font-weight:600}
 .event-chip.dragging{opacity:.4}
 .drop-target{outline:2px dashed var(--c4)!important;outline-offset:-3px;background:color-mix(in srgb,var(--c4) 9%,var(--surface))!important}
@@ -507,34 +507,41 @@ document.addEventListener("click",function(e){
   var row=b.closest("[data-eid]"),id=row?+row.dataset.eid:0;
   events=events.filter(function(v){return v.id!==id});saveEvents();render();
 });
-// Reprogramar eventos arrastrándolos entre días del calendario.
-document.addEventListener("dragstart",function(e){
-  var chip=e.target.closest(".event-chip");if(!chip)return;
-  e.dataTransfer.setData("text/event-id",chip.dataset.eid);
-  e.dataTransfer.effectAllowed="move";chip.classList.add("dragging");
+// Reprogramar eventos con Pointer Events: funciona con ratón y pantalla táctil.
+var eventPointer=null, suppressEventClick=false;
+function clearEventDropTargets(){document.querySelectorAll(".drop-target").forEach(function(el){el.classList.remove("drop-target")})}
+document.addEventListener("pointerdown",function(e){
+  var chip=e.target.closest(".event-chip");if(!chip||!e.isPrimary)return;
+  eventPointer={id:+chip.dataset.eid,pointerId:e.pointerId,x:e.clientX,y:e.clientY,dragging:false,target:null};
+  chip.classList.remove("dragging");
 });
-document.addEventListener("dragend",function(e){
-  var chip=e.target.closest(".event-chip");if(chip)chip.classList.remove("dragging");
-  document.querySelectorAll(".drop-target").forEach(function(el){el.classList.remove("drop-target")});
+document.addEventListener("pointermove",function(e){
+  if(!eventPointer||e.pointerId!==eventPointer.pointerId)return;
+  var dx=e.clientX-eventPointer.x,dy=e.clientY-eventPointer.y;
+  if(!eventPointer.dragging&&Math.hypot(dx,dy)<8)return;
+  eventPointer.dragging=true;suppressEventClick=true;
+  e.preventDefault();
+  var under=document.elementFromPoint(e.clientX,e.clientY);
+  var target=under&&under.closest("[data-day]");
+  clearEventDropTargets();
+  if(target){eventPointer.target=target;target.classList.add("drop-target")}
+  else eventPointer.target=null;
 });
-document.addEventListener("dragover",function(e){
-  var target=e.target.closest("[data-day]");
-  if(!target||!Array.from(e.dataTransfer.types).includes("text/event-id"))return;
-  e.preventDefault();e.dataTransfer.dropEffect="move";target.classList.add("drop-target");
+document.addEventListener("pointerup",function(e){
+  if(!eventPointer||e.pointerId!==eventPointer.pointerId)return;
+  var state=eventPointer;eventPointer=null;clearEventDropTargets();
+  if(!state.dragging)return;
+  var under=document.elementFromPoint(e.clientX,e.clientY);
+  var target=under&&under.closest("[data-day]");
+  var date=target&&target.dataset.day;
+  var item=events.find(function(v){return v.id===state.id});
+  if(item&&date&&item.d!==date){item.d=date;saveEvents();render()}
+  setTimeout(function(){suppressEventClick=false},80);
 });
-document.addEventListener("dragleave",function(e){
-  var target=e.target.closest("[data-day]");
-  if(target&&!target.contains(e.relatedTarget))target.classList.remove("drop-target");
-});
-document.addEventListener("drop",function(e){
-  var target=e.target.closest("[data-day]");if(!target)return;
-  var id=+e.dataTransfer.getData("text/event-id"),date=target.dataset.day;
-  if(!id||!date)return;
-  e.preventDefault();target.classList.remove("drop-target");
-  var item=events.find(function(v){return v.id===id});
-  if(!item||item.d===date)return;
-  item.d=date;saveEvents();render();
-});
+document.addEventListener("pointercancel",function(){eventPointer=null;clearEventDropTargets();suppressEventClick=false});
+document.addEventListener("click",function(e){
+  if(e.target.closest(".event-chip")&&suppressEventClick){e.preventDefault();e.stopPropagation();suppressEventClick=false}
+},true);
 document.addEventListener("change",function(e){
   if(!e.target.dataset)return;
   var a=e.target.dataset.a;
