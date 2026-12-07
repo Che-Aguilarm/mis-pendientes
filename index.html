@@ -281,6 +281,34 @@ function ensureObjectiveTasks(){
       }
     }
   }
+
+  // Arte: una película y un álbum por semana. Se mantiene un horizonte móvil
+  // de ocho semanas para que la planificación semanal continúe automáticamente.
+  var weekStart=mon(now);
+  for(var w=0;w<8;w++){
+    var sunday=addDays(weekStart,6), weekDate=fmt(weekStart);
+    var filmId=Number(weekDate.replace(/-/g,"")+"3");
+    var albumId=Number(weekDate.replace(/-/g,"")+"4");
+    if(!tasks.some(function(t){return t.id===filmId})){
+      tasks.push({id:filmId,t:"Ver una película esta semana",d:fmt(sunday),c:"5",ch:"art",area:"Cine",objective:"weekly-art",repeat:"weekly",done:false});
+      changed=true;
+    }
+    if(!tasks.some(function(t){return t.id===albumId})){
+      tasks.push({id:albumId,t:"Escuchar un álbum esta semana",d:fmt(sunday),c:"5",ch:"art",area:"Música",objective:"weekly-art",repeat:"weekly",done:false});
+      changed=true;
+    }
+    weekStart=addDays(weekStart,7);
+  }
+
+  // Recordatorios abiertos: sin fecha obligatoria por ahora.
+  if(!tasks.some(function(t){return t.id===2026120791})){
+    tasks.push({id:2026120791,t:"Recordatorio: continuar explorando literatura y descubrir nuevos autores",d:"",c:"5",ch:"art",area:"Literatura",reminder:true,done:false});
+    changed=true;
+  }
+  if(!tasks.some(function(t){return t.id===2026120792})){
+    tasks.push({id:2026120792,t:"Recordatorio: explorar nuevos artistas y obras de pintura y artes visuales",d:"",c:"5",ch:"art",area:"Pintura y artes visuales",reminder:true,done:false});
+    changed=true;
+  }
   if(changed)save();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}pushDb()}
@@ -328,6 +356,8 @@ function renderTodo(){
   h+='<div class="panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Tareas del día</h3><span class="tag">'+done+' de '+list.length+' completadas</span></div><div class="bar"><i style="width:'+(list.length?done/list.length*100:0)+'%"></i></div>';
   h+=list.length?list.map(taskRow).join(""):'<div class="empty">No hay tareas programadas para este día. Puedes añadir una desde el formulario superior.</div>';
   h+='</div>';
+  var reminders=tasks.filter(function(t){return !t.d&&t.reminder&&show(t)});
+  h+='<div class="panel" style="margin-top:14px"><h3>Recordatorios abiertos</h3>'+(reminders.length?reminders.map(taskRow).join(""):'<div class="empty">No hay recordatorios abiertos.</div>')+'</div>';
   return h;
 }
 
