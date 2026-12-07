@@ -123,6 +123,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   .panel [style*="width:150px"]{width:auto!important;font-size:12px!important}
   .panel [style*="width:80px"]{width:62px!important}
 }
+.event-chip{user-select:none;touch-action:pan-y}
+.event-chip.dragging{opacity:.4}
+.drop-target{outline:2px dashed var(--c4)!important;outline-offset:-3px;background:color-mix(in srgb,var(--c4) 9%,var(--surface))!important}
+.day,.cell{transition:background .12s,outline .12s}
 </style>
 </head>
 <body>
@@ -266,7 +270,7 @@ function chip(t){
 }
 function byDate(s){return tasks.filter(function(t){return t.d===s&&show(t)})}
 function eventsByDate(s){return events.filter(function(v){return v.d===s&&v.status!=="No asistiré"})}
-function eventChip(v){return `<div class="chip" style="border-left-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,var(--surface));color:var(--c4);cursor:default"><span>◷ ${esc(v.time||"Sin hora")} · ${esc(v.t)} <small>(${esc(v.status)})</small></span></div>`}
+function eventChip(v){return `<div class="chip event-chip" draggable="true" data-eid="${v.id}" title="Arrastra este evento a otro día" style="border-left-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,var(--surface));color:var(--c4);cursor:grab"><span>⠿ ◷ ${esc(v.time||"Sin hora")} · ${esc(v.t)} <small>(${esc(v.status)})</small></span></div>`}
 
 function stats(){
   var open=tasks.filter(function(t){return !t.done&&show(t)});
@@ -290,7 +294,7 @@ function renderDay(){
   var up=tasks.filter(function(t){return !t.done&&t.d>s&&show(t)}).sort(function(a,b){return a.d<b.d?-1:1}).slice(0,5);
   var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>'+DIA[(cursor.getDay()+6)%7]+' '+cursor.getDate()+' de '+MES[cursor.getMonth()]+'</h2><button class="ghost" data-a="today">Hoy</button><button class="ghost" data-a="next">›</button></div>';
   h+=blogBox(s);
-  var ev=eventsByDate(s); if(ev.length)h+=`<div class="panel" style="margin-bottom:14px;border-left:5px solid var(--c4)"><h3>Eventos</h3>${ev.map(eventChip).join("")}</div>`;
+  var ev=eventsByDate(s); h+=`<div class="panel drop-day" data-day="${s}" style="margin-bottom:14px;border-left:5px solid var(--c4)"><h3>Eventos</h3>${ev.length?ev.map(eventChip).join(""):'<div class="empty">Arrastra aquí un evento para moverlo a este día</div>'}</div>`;
   h+='<div class="cols"><div>';
   if(late.length)h+='<div class="panel late" style="margin-bottom:14px"><h3>Atrasados</h3>'+late.map(taskRow).join("")+'</div>';
   h+='<div class="panel"><h3>Para este día ('+done+' de '+list.length+')</h3><div class="bar"><i style="width:'+pct+'%"></i></div>'+(list.length?list.map(taskRow).join(""):'<div class="empty">Nada programado. Añade un pendiente arriba o arrastra uno desde Próximos.</div>')+'</div></div>';
@@ -500,6 +504,34 @@ document.addEventListener("click",function(e){
   }
   var row=b.closest("[data-eid]"),id=row?+row.dataset.eid:0;
   events=events.filter(function(v){return v.id!==id});saveEvents();render();
+});
+// Reprogramar eventos arrastrándolos entre días del calendario.
+document.addEventListener("dragstart",function(e){
+  var chip=e.target.closest(".event-chip");if(!chip)return;
+  e.dataTransfer.setData("text/event-id",chip.dataset.eid);
+  e.dataTransfer.effectAllowed="move";chip.classList.add("dragging");
+});
+document.addEventListener("dragend",function(e){
+  var chip=e.target.closest(".event-chip");if(chip)chip.classList.remove("dragging");
+  document.querySelectorAll(".drop-target").forEach(function(el){el.classList.remove("drop-target")});
+});
+document.addEventListener("dragover",function(e){
+  var target=e.target.closest("[data-day]");
+  if(!target||!Array.from(e.dataTransfer.types).includes("text/event-id"))return;
+  e.preventDefault();e.dataTransfer.dropEffect="move";target.classList.add("drop-target");
+});
+document.addEventListener("dragleave",function(e){
+  var target=e.target.closest("[data-day]");
+  if(target&&!target.contains(e.relatedTarget))target.classList.remove("drop-target");
+});
+document.addEventListener("drop",function(e){
+  var target=e.target.closest("[data-day]");if(!target)return;
+  var id=+e.dataTransfer.getData("text/event-id"),date=target.dataset.day;
+  if(!id||!date)return;
+  e.preventDefault();target.classList.remove("drop-target");
+  var item=events.find(function(v){return v.id===id});
+  if(!item||item.d===date)return;
+  item.d=date;saveEvents();render();
 });
 document.addEventListener("change",function(e){
   if(!e.target.dataset)return;
