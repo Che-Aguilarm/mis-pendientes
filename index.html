@@ -236,6 +236,18 @@ function load(){
   try{var r=localStorage.getItem(KEY);if(r){tasks=JSON.parse(r);return}}catch(e){}
   tasks=seed();
 }
+function ensureWeeklyClientTasks(){
+  var items=[
+    {id:2026120701,t:"Objetivo semanal: contactar a 2 posibles clientes por correo",d:"2026-12-07",c:"7",ch:"s",g:101,done:false},
+    {id:2026120702,t:"Avanzar con la prospección y enviar el primer correo a un posible cliente",d:"2026-12-10",c:"7",ch:"s",g:101,done:false},
+    {id:2026120703,t:"Enviar el segundo correo a otro posible cliente y revisar los contactos realizados",d:"2026-12-11",c:"7",ch:"s",g:101,done:false}
+  ];
+  var changed=false;
+  items.forEach(function(item){
+    if(!tasks.some(function(t){return t.id===item.id})){tasks.push(item);changed=true}
+  });
+  if(changed)save();
+}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch(e){}pushDb()}
 function nextId(){return tasks.reduce(function(m,t){return Math.max(m,t.id)},0)+1}
 
@@ -535,6 +547,7 @@ function pushDb(){ /* GitHub Pages: los datos se guardan en localStorage en este
 loadIdeas();
 loadEvents();
 load();
+ensureWeeklyClientTasks();
 try{goals=JSON.parse(localStorage.getItem(KEY+"-goals")||"[]")}catch(e){goals=[]}
 if(purgeOnce()){save();saveIdeas()}
 if(mergeGoals())saveGoals();
