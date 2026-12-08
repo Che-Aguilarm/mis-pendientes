@@ -664,7 +664,7 @@ document.addEventListener("click",function(e){
 var calendarPointer=null, suppressCalendarClick=false;
 function clearCalendarDropTargets(){document.querySelectorAll(".drop-target").forEach(function(el){el.classList.remove("drop-target")})}
 document.addEventListener("pointerdown",function(e){
-  var chip=e.target.closest(".event-chip");
+  var chip=e.target.closest(".event-chip, .cell .chip, .day .chip");
   if(!chip||!e.isPrimary)return;
   var isEvent=chip.classList.contains("event-chip");
   calendarPointer={kind:isEvent?"event":"task",id:isEvent?+chip.dataset.eid:+chip.dataset.id,pointerId:e.pointerId,x:e.clientX,y:e.clientY,dragging:false};
@@ -695,7 +695,7 @@ document.addEventListener("pointerup",function(e){
 });
 document.addEventListener("pointercancel",function(){calendarPointer=null;clearCalendarDropTargets();suppressCalendarClick=false});
 document.addEventListener("click",function(e){
-  if(suppressCalendarClick&&e.target.closest(".event-chip, .cell[data-day]")){
+  if(suppressCalendarClick&&e.target.closest(".event-chip, .cell .chip, .day .chip, .cell[data-day], .day[data-day]")){
     e.preventDefault();e.stopPropagation();suppressCalendarClick=false;
   }
 },true);
