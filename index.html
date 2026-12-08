@@ -378,7 +378,7 @@ function chip(t){
 }
 function byDate(s){return tasks.filter(function(t){return t.d===s&&show(t)})}
 function eventsByDate(s){return events.filter(function(v){return v.d===s})}
-function eventChip(v){return `<div class="chip event-chip" draggable="true" data-eid="${v.id}" title="Arrastra este evento a otro día" style="border-left-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,var(--surface));color:var(--c4);cursor:grab"><span>⠿ ◷ ${esc(v.time||"Sin hora")} · ${esc(v.t)} <small>(${esc(v.status)})</small></span></div>`}
+function eventRange(v){if(!v.time)return "Sin hora";var p=v.time.split(":");var d=new Date(2000,0,1,+p[0],+p[1]||0);d.setMinutes(d.getMinutes()+(Number(v.duration)||60));return v.time+"–"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}\nfunction eventChip(v){return `<div class="chip event-chip" draggable="true" data-eid="${v.id}" title="Duración: ${Number(v.duration)||60} minutos. Arrastra este evento a otro día" style="border-left-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,var(--surface));color:var(--c4);cursor:grab"><span>⠿ ◷ ${esc(eventRange(v))} · ${esc(v.t)} <small>(${esc(v.status)})</small></span></div>`}
 
 function stats(){
   var open=tasks.filter(function(t){return !t.done&&show(t)});
@@ -645,14 +645,14 @@ function renderEvents(){
   h+=list.length?list.map(function(v){return '<div class="task" data-eid="'+v.id+'" style="align-items:flex-start;flex-wrap:wrap;border-left:5px solid var(--c4);padding-left:10px"><div class="tt"><b>'+esc(v.t)+'</b><div class="sub">'+esc(v.d)+' · '+esc(v.time||'Sin hora')+' · '+esc(v.type)+' · '+esc(v.mode)+'</div><div class="sub">'+esc(v.place||'Sin lugar o enlace')+(v.notes?' · '+esc(v.notes):'')+'</div></div><label class="date-edit">Fecha <input class="dt" type="date" data-a="event-date" value="'+esc(v.d)+'" aria-label="Cambiar fecha del evento"></label><label class="date-edit">Hora <input class="dt" type="time" data-a="event-time" value="'+esc(v.time||'')+'" aria-label="Cambiar hora del evento"></label><select class="dt" data-a="event-status" aria-label="Estado"><option'+(v.status==="Por evaluar"?' selected':'')+'>Por evaluar</option><option'+(v.status==="Asistiré"?' selected':'')+'>Asistiré</option><option'+(v.status==="No asistiré"?' selected':'')+'>No asistiré</option></select><button class="x" data-a="event-del" aria-label="Eliminar evento">×</button></div>'}).join(''):'<div class="empty">Aún no has registrado eventos. Puedes guardar aquí actividades que encuentres y decidir después si asistirás.</div>';
   return h+'</div>';
 }
-function loadEvents(){try{events=JSON.parse(localStorage.getItem(KEY+"-events")||"[]")}catch(e){events=[]}var preset=events.some(function(v){return v.id===2026121501});if(!preset){events.push({id:2026121501,t:"Cine relacionado con moda",d:"2026-12-15",time:"16:30",type:"Proyección de película",mode:"Presencial",place:"Por confirmar",notes:"Evento por evaluar; confirmar lugar y detalles",status:"Por evaluar"});saveEvents()}}
+function loadEvents(){try{events=JSON.parse(localStorage.getItem(KEY+"-events")||"[]")}catch(e){events=[]}events.forEach(function(v){if(!v.duration)v.duration=60});var preset=events.some(function(v){return v.id===2026121501});if(!preset){events.push({id:2026121501,t:"Cine relacionado con moda",d:"2026-12-15",time:"16:30",duration:60,type:"Proyección de película",mode:"Presencial",place:"Por confirmar",notes:"Evento por evaluar; confirmar lugar y detalles",status:"Por evaluar"});saveEvents()}}
 function saveEvents(){try{localStorage.setItem(KEY+"-events",JSON.stringify(events))}catch(e){}}
 document.addEventListener("click",function(e){
   var b=e.target.closest('[data-a="event-add"],[data-a="event-del"]');if(!b)return;
   if(b.dataset.a==="event-add"){
     var title=document.getElementById("ev-title"),date=document.getElementById("ev-date");
     if(!title.value.trim()){title.focus();return}if(!date.value){date.focus();return}
-    events.push({id:Date.now(),t:title.value.trim(),d:date.value,time:document.getElementById("ev-time").value,type:document.getElementById("ev-type").value,mode:document.getElementById("ev-mode").value,place:document.getElementById("ev-place").value.trim(),notes:document.getElementById("ev-notes").value.trim(),status:"Por evaluar"});
+    events.push({id:Date.now(),t:title.value.trim(),d:date.value,time:document.getElementById("ev-time").value,duration:60,type:document.getElementById("ev-type").value,mode:document.getElementById("ev-mode").value,place:document.getElementById("ev-place").value.trim(),notes:document.getElementById("ev-notes").value.trim(),status:"Por evaluar"});
     saveEvents();render();return;
   }
   var row=b.closest("[data-eid]"),id=row?+row.dataset.eid:0;
