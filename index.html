@@ -378,7 +378,8 @@ function chip(t){
 }
 function byDate(s){return tasks.filter(function(t){return t.d===s&&show(t)})}
 function eventsByDate(s){return events.filter(function(v){return v.d===s})}
-function eventRange(v){if(!v.time)return "Sin hora";var p=v.time.split(":");var d=new Date(2000,0,1,+p[0],+p[1]||0);d.setMinutes(d.getMinutes()+(Number(v.duration)||60));return v.time+"–"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}\nfunction eventChip(v){return `<div class="chip event-chip" draggable="true" data-eid="${v.id}" title="Duración: ${Number(v.duration)||60} minutos. Arrastra este evento a otro día" style="border-left-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,var(--surface));color:var(--c4);cursor:grab"><span>⠿ ◷ ${esc(eventRange(v))} · ${esc(v.t)} <small>(${esc(v.status)})</small></span></div>`}
+function eventRange(v){if(!v.time)return "Sin hora";var p=v.time.split(":");var d=new Date(2000,0,1,+p[0],+p[1]||0);d.setMinutes(d.getMinutes()+(Number(v.duration)||60));return v.time+"–"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function eventChip(v){return `<div class="chip event-chip" draggable="true" data-eid="${v.id}" title="Duración: ${Number(v.duration)||60} minutos. Arrastra este evento a otro día" style="border-left-color:var(--c4);background:color-mix(in srgb,var(--c4) 14%,var(--surface));color:var(--c4);cursor:grab"><span>⠿ ◷ ${esc(eventRange(v))} · ${esc(v.t)} <small>(${esc(v.status)})</small></span></div>`}
 
 function stats(){
   var open=tasks.filter(function(t){return !t.done&&show(t)});
