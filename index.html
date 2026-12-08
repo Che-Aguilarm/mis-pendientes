@@ -290,6 +290,10 @@ function ensureObjectiveTasks(){
     });
   })
 
+  // Registrar el avance parcial de lectura informado para el martes 8 de diciembre de 2026.
+  var readingToday=tasks.find(function(t){return t.objective==="reading"&&t.d==="2026-12-08";});
+  if(readingToday&&readingToday.pagesRead===undefined){readingToday.pagesRead=9;changed=true;}
+
   // Sinergia: investigar y contactar a un posible cliente cada día hábil.
   // Cada contacto queda como una acción independiente y medible.
   for(var c=new Date("2026-12-07T12:00:00");c<=parse("2026-12-31");c=addDays(c,1)){
@@ -394,7 +398,7 @@ function renderTodo(){
   var weekStart=mon(cursor), weekEnd=addDays(weekStart,6), wa=fmt(weekStart), wb=fmt(weekEnd);
   var weekTasks=tasks.filter(function(t){return t.d&&t.d>=wa&&t.d<=wb;});
   var reading=weekTasks.filter(function(t){return t.objective==="reading";});
-  var pagesDone=reading.filter(function(t){return t.done;}).reduce(function(n,t){return n+(Number(t.pages)||47);},0);
+  var pagesDone=reading.reduce(function(n,t){return n+(t.done?(Number(t.pages)||47):(Number(t.pagesRead)||0));},0);
   var readingSessionsDone=reading.filter(function(t){return t.done;}).length;
   var contacts=weekTasks.filter(function(t){return t.objective==="contact";});
   var contactsDone=contacts.filter(function(t){return t.done;}).length;
@@ -726,7 +730,7 @@ function renderObjectives(){
   var albums=tasks.filter(function(t){return t.objective==="weekly-art"&&t.area==="Música";});
   var artDone=films.filter(function(t){return t.done;}).length+albums.filter(function(t){return t.done;}).length;
   var reading=week.filter(function(t){return t.objective==="reading";});
-  var pagesDone=reading.filter(function(t){return t.done;}).reduce(function(n,t){return n+(Number(t.pages)||47);},0);
+  var pagesDone=reading.reduce(function(n,t){return n+(t.done?(Number(t.pages)||47):(Number(t.pagesRead)||0));},0);
   var videosMonth=month.filter(function(t){return t.c==="3"&&t.objective!=="video-prep";});
   var podcastsMonth=month.filter(function(t){return t.objective==="podcast";});
   var podcastsMonthDone=podcastsMonth.filter(function(t){return t.done;}).length;
