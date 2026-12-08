@@ -464,9 +464,10 @@ function renderMonth(){
   var h='<div class="nav"><button class="ghost" data-a="prev">‹</button><h2>'+MES[cursor.getMonth()]+' '+cursor.getFullYear()+'</h2><button class="ghost" data-a="today">Este mes</button><button class="ghost" data-a="next">›</button></div><div class="scroll"><div class="month">';
   DIA.forEach(function(x){h+='<div class="dow">'+x+'</div>'});
   for(var i=0;i<42;i++){
-    var d=addDays(st,i), s=fmt(d), ev=eventsByDate(s);
+    var d=addDays(st,i), s=fmt(d), ev=eventsByDate(s), dayTasks=byDate(s);
     if(i>=35&&d.getMonth()!==cursor.getMonth())break;
-    h+='<div class="cell'+(s===TODAY?' today':'')+(d.getMonth()!==cursor.getMonth()?' out':'')+'" data-day="'+s+'"><div class="n">'+d.getDate()+'</div>'+ev.slice(0,2).map(eventChip).join("")+(ev.length>2?'<div class="more">+'+(ev.length-2)+' más</div>':'')+'</div>';
+    var items=ev.map(function(v){return {html:eventChip(v)}}).concat(dayTasks.map(function(t){return {html:chip(t)}}));
+    h+='<div class="cell'+(s===TODAY?' today':'')+(d.getMonth()!==cursor.getMonth()?' out':'')+'" data-day="'+s+'"><div class="n">'+d.getDate()+'</div>'+items.slice(0,3).map(function(x){return x.html}).join("")+(items.length>3?'<div class="more">+'+(items.length-3)+' más</div>':'')+'</div>';
   }
   return h+'</div></div>';
 }
